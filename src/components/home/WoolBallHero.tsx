@@ -184,14 +184,6 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
       ref={containerRef}
       className="relative w-full min-h-[44vh] sm:min-h-[48vh] flex flex-col items-center justify-center pt-2 pb-2 px-4 sm:px-6 overflow-x-clip bg-cream gap-1 sm:gap-2"
     >
-      {/* Background Subtle Editorial Grid Accents */}
-      <div className="absolute inset-0 pointer-events-none opacity-40">
-        <div className="max-w-7xl mx-auto h-full grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-4 border-x border-brand-border-subtle">
-          <div className="col-span-1 border-r border-brand-border-subtle h-full" />
-          <div className="hidden sm:block sm:col-span-1 border-r border-brand-border-subtle h-full" />
-        </div>
-      </div>
-
       {/* Top Editorial Headline */}
       <div
         ref={textContentRef}
