@@ -45,8 +45,8 @@ describe("End-to-End Buying Journey, Razorpay & Security Integration", () => {
   let mtoVariant: any;
   let adminCookie = "";
   let rzpOrderSeq = 1;
-  let rzpOrderAmounts = new Map<string, number>();
-  let rzpPaymentsByOrder = new Map<string, any[]>();
+  const rzpOrderAmounts = new Map<string, number>();
+  const rzpPaymentsByOrder = new Map<string, any[]>();
   let emailShouldFail = false;
 
   const originalFetch = globalThis.fetch;
