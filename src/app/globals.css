@@ -67,37 +67,32 @@ html.lenis, html.lenis body {
   background-color: #E7E5E0;
 }
 
+/* Floating Pill Navigation with Solid White Surface, Fine Warm-Gray Border & Soft Shadow */
 .store-nav {
-  --rim: #ad9982;
-  --surface: #fffaf0;
-  --ink: #332c27;
-  --edge: #dfd4be;
-  top: 10px;
-  width: min(72rem, calc(100% - 2rem));
-  margin: 12px auto;
-  border: 1px solid var(--rim);
-  border-radius: 999px;
-  background: linear-gradient(180deg, white, var(--surface) 32%, var(--surface) 82%, var(--edge));
-  box-shadow: inset 0 2px 1px white, inset 0 -2px 1px var(--edge), 0 3px 0 var(--rim), 0 8px 18px #30251b20;
+  background: #FFFFFF;
+  border: 1px solid #DFD9D0;
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    0 1px 3px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(45, 30, 25, 0.06);
 }
-.store-nav[data-season="christmas"] { --rim: #837b59; --surface: #f1f6ec; --ink: #194638; --edge: #d2c9ab; }
-.store-nav[data-season="new-year"] { --surface: #fff4d7; --rim: #ac9156; --ink: #50402c; }
-.store-nav[data-season="valentine"] { --surface: #fff0f1; --rim: #be8992; --ink: #742e44; }
-.store-nav a, .store-nav button { color: var(--ink); font-weight: 600; }
-.store-nav a:hover, .store-nav button:hover { color: #9c243e; }
-.store-nav[data-season="christmas"] a[href="/"]::after {
-  content: "";
-  display: inline-block;
-  width: 14px;
-  height: 15px;
-  margin-left: 3px;
-  vertical-align: super;
-  background: radial-gradient(circle at 35% 75%, #a42639 0 2.4px, transparent 3px),
-              radial-gradient(ellipse at 61% 34%, #406a4d 0 3.3px, transparent 4px);
-  transform: rotate(24deg);
+
+.store-nav a,
+.store-nav button,
+.store-nav .store-nav-text {
+  color: #8B1E36;
+  font-weight: 600;
+  transition: color 0.15s ease, opacity 0.15s ease;
 }
+
+.store-nav a:hover,
+.store-nav button:hover {
+  color: #631224;
+}
+
+.store-nav svg {
+  color: #8B1E36;
+}
+
 main h2.font-serif { font-weight: 600; }
-@media (max-width: 400px) {
-  .store-nav { width: calc(100% - 1rem); }
-  .store-nav button[aria-label="Shopping bag"] span { display: none; }
-}

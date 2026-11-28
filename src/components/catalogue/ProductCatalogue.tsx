@@ -116,7 +116,7 @@ export function ProductCatalogue({
   };
 
   return (
-    <section id="catalogue-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <section id="catalogue-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-14">
       {/* Dedicated Horizontal Scrolling Bestsellers Showcase */}
       {selectedCategory === "all" && (
         <>

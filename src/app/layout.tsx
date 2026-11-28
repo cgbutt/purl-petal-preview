@@ -22,7 +22,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "purl & petal — handmade crochet & mindful gifting",
+  title: "Purl & Petal — handmade crochet & mindful gifting",
   description:
     "An artisanal boutique celebrating handmade crochet creations, botanical bouquets, and heirloom gifts. Consciously crafted in India.",
   keywords: ["crochet flowers", "handmade bouquet", "crochet plushies", "gifting India", "purl and petal"],

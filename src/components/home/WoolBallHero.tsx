@@ -18,6 +18,7 @@ interface WoolBallHeroProps {
 export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ballWrapperRef = useRef<HTMLDivElement>(null);
+  const ballCanvasContainerRef = useRef<HTMLDivElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
   const threadPathRef = useRef<SVGPathElement>(null);
   const textContentRef = useRef<HTMLDivElement>(null);
@@ -43,44 +44,119 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
   }, []);
 
   useEffect(() => {
-    if (reducedMotion || !containerRef.current || !ballWrapperRef.current) return;
+    if (reducedMotion || !containerRef.current || !ballWrapperRef.current || !textContentRef.current) return;
 
     const ctx = gsap.context(() => {
       const threadPath = threadPathRef.current;
-      let pathLength = 550;
-      if (threadPath) {
-        pathLength = threadPath.getTotalLength();
-        gsap.set(threadPath, {
-          strokeDasharray: pathLength,
-          strokeDashoffset: 0,
-        });
-      }
-
       const ball = ballWrapperRef.current!;
       const copy = textContentRef.current!;
+      const canvasContainer = ballCanvasContainerRef.current;
+
+      // Pre-compute path measurements ONCE during layout refresh to completely ELIMINATE layout thrashing
+      let pathLength = 360;
+      let cachedTailPixels = 360;
+      let cachedBallRadius = 100;
+
+      const measureLayout = () => {
+        if (threadPath) {
+          pathLength = threadPath.getTotalLength();
+          const ctm = threadPath.getScreenCTM();
+          const scaleFactor = ctm ? Math.hypot(ctm.a, ctm.b) : 1;
+          cachedTailPixels = pathLength * scaleFactor;
+          gsap.set(threadPath, {
+            strokeDasharray: pathLength,
+            strokeDashoffset: 0,
+          });
+        }
+        cachedBallRadius = (ball.offsetWidth || 260) * 0.35;
+      };
+
+      measureLayout();
+
       const winding = { progress: 0 };
+
+      // Motion blur state variables
+      let targetBlur = 0;
+      let currentBlur = 0;
+
+      // Scroll timeline: ball starts below headline, then visibly rises in front of the words
+      // with buttery smooth 0.5s scrub interpolation (eliminates discrete wheel stutter)
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
-          trigger: containerRef.current, start: "top 15%",
-          end: () => "+=" + ball.offsetHeight * 0.8,
-          scrub: true, invalidateOnRefresh: true,
+          trigger: containerRef.current,
+          start: "top top",
+          end: () => "+=" + (ball.offsetHeight * 0.85 + 30),
+          scrub: 0.5, // Smooth physical scrub interpolation
+          invalidateOnRefresh: true,
+          onRefresh: measureLayout,
+          onUpdate: (self) => {
+            // Compute motion blur based on scroll velocity
+            const velocity = Math.abs(self.getVelocity());
+            targetBlur = Math.min(velocity / 320, 5.0);
+          },
         },
       });
-      tl.to(winding, {
-        progress: 1, duration: 1,
-        onUpdate: () => {
-          const p = winding.progress;
-          const tailPixels = pathLength * (threadPath?.getScreenCTM()?.a ?? 1);
-          angleRef.current = -p * tailPixels / (ball.offsetWidth * 0.35);
-          if (scrollGroupRef.current) scrollGroupRef.current.rotation.z = angleRef.current;
-          if (threadPath) threadPath.style.strokeDashoffset = String(pathLength * p);
+
+      // 1. Thread winds onto the ball; ball rotation matches yarn uptake (pure math, 0 layout queries)
+      tl.to(
+        winding,
+        {
+          progress: 1,
+          duration: 1,
+          onUpdate: () => {
+            const p = winding.progress;
+            // Pure arithmetic calculation (no DOM read/write thrashing)
+            angleRef.current = -(p * cachedTailPixels) / cachedBallRadius;
+            if (scrollGroupRef.current) {
+              scrollGroupRef.current.rotation.z = angleRef.current;
+            }
+            if (threadPath) {
+              threadPath.style.strokeDashoffset = String(pathLength * p);
+            }
+          },
         },
-      }, 0);
-      tl.to(ball, { y: () => -(copy.offsetHeight + ball.offsetHeight * 0.46), duration: 1 }, 0);
-      tl.to(copy, { opacity: 0.72, duration: 1 }, 0);
+        0
+      );
+
+      // 2. Ball visibly rises IN FRONT of the words while they remain on screen
+      tl.to(
+        ball,
+        {
+          y: () => -(copy.offsetHeight * 0.78 + 16),
+          duration: 1,
+        },
+        0
+      );
+
+      // 3. Headline words remain on screen with subtle depth fade
+      tl.to(copy, { opacity: 0.85, duration: 1 }, 0);
+
+      // 4. Contact shadow fades as ball lifts
       tl.to(shadowRef.current, { opacity: 0, duration: 0.25 }, 0);
-      tl.to(scrollCueRef.current, { autoAlpha: 0, duration: 0.2 }, 0);
+
+      // 5. Scroll cue hides promptly upon scrolling
+      tl.to(scrollCueRef.current, { autoAlpha: 0, duration: 0.15 }, 0);
+
+      // Ticker for smooth organic motion blur fade-in and decay
+      const tickerCallback = () => {
+        if (!canvasContainer) return;
+        // Smooth lerp decay towards targetBlur
+        currentBlur += (targetBlur - currentBlur) * 0.18;
+        targetBlur *= 0.90; // Natural momentum dampening
+
+        if (currentBlur > 0.12) {
+          canvasContainer.style.filter = `blur(${currentBlur.toFixed(2)}px)`;
+        } else if (canvasContainer.style.filter !== "none") {
+          canvasContainer.style.filter = "none";
+        }
+      };
+
+      gsap.ticker.add(tickerCallback);
+
+      return () => {
+        gsap.ticker.remove(tickerCallback);
+      };
     }, containerRef);
 
     return () => ctx.revert();
@@ -94,7 +170,7 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
 
     const win = window as any;
     if (win.__lenis) {
-      win.__lenis.scrollTo("#catalogue-section", { offset: -20, duration: 1.2 });
+      win.__lenis.scrollTo("#catalogue-section", { offset: -20, duration: 1.0 });
     } else {
       const el = document.getElementById("catalogue-section");
       if (el) {
@@ -106,7 +182,7 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
   return (
     <section
       ref={containerRef}
-      className="relative w-full min-h-[58vh] sm:min-h-[64vh] flex flex-col items-center justify-center pt-4 pb-6 px-4 sm:px-6 overflow-hidden bg-cream gap-2 sm:gap-3"
+      className="relative w-full min-h-[44vh] sm:min-h-[48vh] flex flex-col items-center justify-center pt-2 pb-2 px-4 sm:px-6 overflow-x-clip bg-cream gap-1 sm:gap-2"
     >
       {/* Background Subtle Editorial Grid Accents */}
       <div className="absolute inset-0 pointer-events-none opacity-40">
@@ -116,41 +192,41 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
         </div>
       </div>
 
-      {/* Top Editorial Headline (Refined, compact vertical margins) */}
+      {/* Top Editorial Headline */}
       <div
         ref={textContentRef}
-        className="relative z-10 text-center max-w-xl mx-auto space-y-2 pt-2 sm:pt-4"
+        className="relative z-10 text-center max-w-xl mx-auto space-y-1.5 pt-1 sm:pt-2"
       >
         <span className="text-[10px] sm:text-[11px] font-sans tracking-[0.25em] uppercase text-brand-red font-medium block">
           Artisanal Crochet &bull; Conscious Gifting
         </span>
-        <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-charcoal font-semibold tracking-tight leading-[1.12]">
-          Spun from stillness, <br />
-          <span className="font-light">crafted to bloom forever.</span>
+        <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-charcoal tracking-tight leading-[1.12]">
+          <span className="font-semibold block">Made Slowly.</span>
+          <span className="font-light block">Loved Forever.</span>
         </h1>
         <p className="text-xs sm:text-sm text-charcoal-muted font-sans font-light max-w-md mx-auto leading-relaxed">
           Every petal, leaf, and heirloom companion is patiently hand-stitched with pure combed cotton in India.
         </p>
       </div>
 
-      {/* Center Signature 3D Wool Ball Composition (Compact & Intentional) */}
-      <div className="relative w-full max-w-md flex flex-col items-center justify-center my-1 z-20">
+      {/* Center Signature 3D Wool Ball (Starts below headline, rises in front on scroll, z-20) */}
+      <div className="relative w-full max-w-md flex flex-col items-center justify-center my-0.5 z-20">
         <div
           ref={ballWrapperRef}
-          className="relative w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 flex items-center justify-center select-none group cursor-pointer"
+          className="relative w-52 h-52 sm:w-60 sm:h-60 md:w-68 md:h-68 flex items-center justify-center select-none group cursor-pointer"
           onClick={scrollToCatalog}
           title="Scroll down to unravel the catalogue"
         >
-          {/* Loose Yarn Thread (STRICTLY UNDERNEATH the wool ball, z-0) */}
-          <div className="absolute top-[74%] left-0 w-full h-36 sm:h-44 pointer-events-none z-0">
+          {/* Loose Yarn Thread (Anchored to ball surface at 190,0, z-0 underneath ball) */}
+          <div className="absolute top-[72%] sm:top-[74%] left-0 w-full h-28 sm:h-34 pointer-events-none z-0">
             <svg
               className="w-full h-full overflow-visible"
-              viewBox="0 0 300 270"
+              viewBox="0 0 300 220"
               fill="none"
             >
               <path
                 ref={threadPathRef}
-                d="M 190 0 C 201 45, 120 90, 140 140 C 160 190, 135 225, 150 265"
+                d="M 190 0 C 201 35, 120 70, 140 110 C 160 150, 135 180, 150 215"
                 stroke="#B51F2A"
                 strokeWidth="3.5"
                 strokeLinecap="round"
@@ -160,26 +236,30 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
             </svg>
           </div>
 
-          {/* Interactive 3D WebGL Wool Ball (Rendered in front, z-10) */}
-          <div className="relative z-10 w-full h-full flex items-center justify-center">
+          {/* Interactive 3D WebGL Wool Ball with Motion Blur on Scroll */}
+          <div
+            ref={ballCanvasContainerRef}
+            className="relative z-10 w-full h-full flex items-center justify-center will-change-transform will-change-filter"
+            style={{ transition: "filter 0.05s linear" }}
+          >
             <ThreeWoolBall onCanvasReady={handleCanvasReady} />
           </div>
 
-          {/* Soft Contact Shadow Under Ball (z-0) */}
+          {/* Soft Contact Shadow Under Ball */}
           <div
             ref={shadowRef}
-            className="absolute bottom-3 w-36 sm:w-44 h-5 bg-charcoal/15 rounded-full blur-md z-0"
+            className="absolute bottom-2 w-32 sm:w-40 h-4 bg-charcoal/15 rounded-full blur-md z-0"
           />
         </div>
       </div>
 
-      {/* Bottom Scroll Cue (Compact, sits cleanly below the thread) */}
+      {/* Bottom Scroll Cue */}
       <div
         ref={scrollCueRef}
-        className="relative z-20 flex flex-col items-center space-y-1.5 cursor-pointer hover:text-brand-red transition-colors pt-1"
+        className="relative z-20 flex flex-col items-center space-y-1 cursor-pointer hover:text-brand-red transition-colors pt-0.5"
         onClick={scrollToCatalog}
       >
-        <span className="text-[10px] sm:text-[11px] font-sans uppercase tracking-[0.2em] text-charcoal-muted bg-cream/80 backdrop-blur-xs px-3 py-1 rounded-full border border-brand-border/60 shadow-xs">
+        <span className="text-[10px] sm:text-[11px] font-sans uppercase tracking-[0.2em] text-charcoal-muted bg-cream/80 backdrop-blur-xs px-3 py-0.5 rounded-full border border-brand-border/60 shadow-xs font-medium">
           Scroll to wind the yarn
         </span>
         <ArrowDown className="w-3.5 h-3.5 text-brand-red animate-bounce" />

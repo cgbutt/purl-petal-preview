@@ -7,8 +7,8 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 lg:gap-16">
           {/* Brand Column */}
           <div className="md:col-span-1 space-y-4">
-            <span className="font-serif text-2xl text-charcoal lowercase tracking-tight block">
-              purl &amp; petal
+            <span className="font-serif text-2xl text-charcoal tracking-tight block">
+              Purl &amp; Petal
             </span>
             <p className="text-xs leading-relaxed text-charcoal-muted font-sans font-light">
               A thoughtful studio crafting everlasting botanical blooms, companions, and bespoke gift boxes with pure cotton yarn.
@@ -120,7 +120,7 @@ export function Footer() {
 
         {/* Bottom Bar */}
         <div className="mt-16 pt-8 border-t border-brand-border flex flex-col sm:flex-row items-center justify-between text-[11px] text-charcoal-light font-sans space-y-4 sm:space-y-0">
-          <p>&copy; {new Date().getFullYear()} purl &amp; petal. All rights reserved. Locally hosted test environment.</p>
+          <p>&copy; {new Date().getFullYear()} Purl &amp; Petal. All rights reserved. Locally hosted test environment.</p>
           <p className="font-serif text-charcoal-muted">Crafted with care, yarn and love.</p>
         </div>
       </div>

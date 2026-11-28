@@ -17,7 +17,7 @@ async function runE2E() {
   // 1. Homepage
   console.log("1. Checking Homepage (http://localhost:3000)...");
   const homeRes = await testFetch(`${baseUrl}/`);
-  if (homeRes.status === 200 && homeRes.text.includes("purl &amp; petal")) {
+  if (homeRes.status === 200 && (homeRes.text.includes("Purl &amp; Petal") || homeRes.text.includes("purl &amp; petal"))) {
     console.log("  ✓ Homepage loaded successfully (Status 200, brand title present)");
   } else {
     throw new Error(`Homepage failed with status ${homeRes.status}`);

@@ -21,7 +21,7 @@ export function BestsellersRail({ products }: BestsellersRailProps) {
   };
 
   return (
-    <div className="mb-14 pt-2">
+    <div className="mb-8 pt-0">
       {/* Header with Title and Scroll Controls */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-brand-border gap-4">
         <div>
