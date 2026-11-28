@@ -9,12 +9,10 @@ import {
   Minus,
   ShoppingBag,
   Sparkles,
-  Truck,
-  Shield,
   ChevronDown,
-  Check,
   Share2,
   Clock,
+  Truck,
 } from "lucide-react";
 import { formatINR } from "@/lib/utils";
 import { useCartStore } from "@/lib/cart-store";
@@ -25,7 +23,9 @@ interface Variant {
   name: string;
   type: string;
   value: string;
+  priceAdjustmentPaise?: number;
   stock: number;
+  reservedStock?: number;
   isAvailable: boolean;
 }
 
@@ -61,7 +61,6 @@ export function ProductDetailView({ product }: ProductDetailProps) {
   const [showGiftMessageInput, setShowGiftMessageInput] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Accordion open states
   const [accordionOpen, setAccordionOpen] = useState<{
     materials: boolean;
     care: boolean;
@@ -81,8 +80,26 @@ export function ProductDetailView({ product }: ProductDetailProps) {
     : [{ id: "fallback", url: "/products/forever-rose-bouquet.svg", altText: product.title }];
 
   const currentImage = allImages[selectedImageIndex] || allImages[0];
-  const maxStock = selectedVariant ? selectedVariant.stock : 10;
-  const isOutOfStock = selectedVariant ? selectedVariant.stock <= 0 : false;
+  const isPreviewMode =
+    typeof window !== "undefined" && Boolean((window as any).__PURL_PREVIEW_MODE__);
+
+  const variantAvailableStock = selectedVariant
+    ? Math.max(0, selectedVariant.stock - (selectedVariant.reservedStock || 0))
+    : 0;
+
+  const isOutOfStock = product.isMadeToOrder
+    ? selectedVariant
+      ? !selectedVariant.isAvailable
+      : false
+    : selectedVariant
+    ? !selectedVariant.isAvailable || variantAvailableStock <= 0
+    : true;
+
+  const maxStock = product.isMadeToOrder ? 10 : Math.max(0, variantAvailableStock);
+  const unitPricePaise = Math.max(
+    100,
+    product.pricePaise + (selectedVariant?.priceAdjustmentPaise || 0)
+  );
 
   const handleAddToBag = () => {
     if (isOutOfStock) return;
@@ -91,16 +108,18 @@ export function ProductDetailView({ product }: ProductDetailProps) {
       variantId: selectedVariant?.id || null,
       title: product.title,
       variantName: selectedVariant?.name || null,
-      price: product.pricePaise,
+      price: unitPricePaise,
       image: currentImage.url,
       quantity,
-      maxStock,
+      maxStock: product.isMadeToOrder ? 10 : maxStock,
+      isMadeToOrder: product.isMadeToOrder,
+      productionDays: product.isMadeToOrder ? product.productionDays || 3 : 0,
       giftMessage: giftMessage.trim() || null,
     });
   };
 
   const handleBuyNow = () => {
-    if (isOutOfStock) return;
+    if (isOutOfStock || isPreviewMode) return;
     handleAddToBag();
     router.push("/checkout");
   };
@@ -115,9 +134,7 @@ export function ProductDetailView({ product }: ProductDetailProps) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-      {/* Left Column: Image Gallery with Interactive Zoom */}
       <div className="lg:col-span-7 space-y-4">
-        {/* Main Display Image */}
         <div className="relative aspect-square w-full bg-brand-neutral rounded-[20px] overflow-hidden border border-brand-border/70 shadow-sm group">
           <Image
             src={currentImage.url}
@@ -128,7 +145,6 @@ export function ProductDetailView({ product }: ProductDetailProps) {
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
 
-          {/* Badges */}
           <div className="absolute top-4 left-4 flex flex-col gap-2 z-10 pointer-events-none">
             {product.isBestseller && (
               <span className="px-3 py-1 text-[11px] uppercase tracking-wider font-sans font-medium bg-brand-red text-cream rounded-full shadow-sm">
@@ -140,14 +156,17 @@ export function ProductDetailView({ product }: ProductDetailProps) {
                 New Arrival
               </span>
             )}
-            {product.isMadeToOrder && (
+            {product.isMadeToOrder ? (
               <span className="px-3 py-1 text-[11px] uppercase tracking-wider font-sans font-normal bg-cream/90 backdrop-blur-xs text-charcoal border border-brand-border rounded-full shadow-sm">
-                Made to Order
+                Made to Order ({product.productionDays || 3}d craft)
+              </span>
+            ) : (
+              <span className="px-3 py-1 text-[11px] uppercase tracking-wider font-sans font-normal bg-emerald-50/95 text-emerald-900 border border-emerald-200 rounded-full shadow-sm">
+                Ready to Ship
               </span>
             )}
           </div>
 
-          {/* Wishlist Button */}
           <button
             type="button"
             onClick={() => toggleWishlist(product.id)}
@@ -166,7 +185,6 @@ export function ProductDetailView({ product }: ProductDetailProps) {
           </button>
         </div>
 
-        {/* Thumbnails (if multiple images) */}
         {allImages.length > 1 && (
           <div className="flex items-center space-x-3 overflow-x-auto pb-2">
             {allImages.map((img, idx) => (
@@ -187,10 +205,8 @@ export function ProductDetailView({ product }: ProductDetailProps) {
         )}
       </div>
 
-      {/* Right Column: Details, Variants, Purchase Flow */}
       <div className="lg:col-span-5 flex flex-col justify-between space-y-8">
         <div>
-          {/* Breadcrumb / Category & Share */}
           <div className="flex items-center justify-between text-xs font-sans uppercase tracking-[0.15em] text-charcoal-muted">
             <span>{product.category?.name}</span>
             <button
@@ -203,17 +219,15 @@ export function ProductDetailView({ product }: ProductDetailProps) {
             </button>
           </div>
 
-          {/* Title */}
           <h1 className="font-serif text-3xl sm:text-4xl text-charcoal font-normal mt-2 leading-tight">
             {product.title}
           </h1>
 
-          {/* Price & Taxes */}
           <div className="mt-3 flex items-baseline space-x-3">
             <span className="font-sans text-2xl font-semibold text-charcoal">
-              {formatINR(product.pricePaise)}
+              {formatINR(unitPricePaise)}
             </span>
-            {product.compareAtPricePaise && product.compareAtPricePaise > product.pricePaise && (
+            {product.compareAtPricePaise && product.compareAtPricePaise > unitPricePaise && (
               <span className="font-sans text-sm text-charcoal-light line-through">
                 {formatINR(product.compareAtPricePaise)}
               </span>
@@ -223,30 +237,37 @@ export function ProductDetailView({ product }: ProductDetailProps) {
             </span>
           </div>
 
-          {/* Short description */}
           {product.shortDescription && (
             <p className="mt-4 text-xs sm:text-sm text-charcoal-muted font-sans font-light leading-relaxed">
               {product.shortDescription}
             </p>
           )}
 
-          {/* Dispatch & Availability Notice */}
-          <div className="mt-6 p-3.5 bg-brand-neutral/50 border border-brand-border rounded-lg flex items-start space-x-3 text-xs text-charcoal">
-            <Clock className="w-4 h-4 text-brand-red shrink-0 mt-0.5" />
-            <div>
-              {product.isMadeToOrder ? (
-                <p>
-                  <strong className="font-medium">Made to Order:</strong> Handcrafted deliberately in our studio within {product.productionDays || 3} business days prior to dispatch.
-                </p>
-              ) : (
-                <p>
-                  <strong className="font-medium text-green-800">Ready to Ship:</strong> Dispatched in 24 hours via expedited courier.
-                </p>
-              )}
+          {/* Clear Separation: Studio Lead Time vs Courier Transit Time */}
+          <div className="mt-6 p-3.5 bg-brand-neutral/50 border border-brand-border rounded-lg space-y-2 text-xs text-charcoal">
+            <div className="flex items-start space-x-2.5">
+              <Clock className="w-4 h-4 text-brand-red shrink-0 mt-0.5" />
+              <div>
+                {product.isMadeToOrder ? (
+                  <p>
+                    <strong className="font-medium">Made to Order — Handcrafting Lead Time:</strong>{" "}
+                    Crafted in {product.productionDays || 3} business days after confirmed payment.
+                  </p>
+                ) : (
+                  <p>
+                    <strong className="font-medium text-green-800">Ready to Ship:</strong> In shelf stock &bull; Studio dispatch within 1–2 business days.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-start space-x-2.5 text-charcoal-muted">
+              <Truck className="w-4 h-4 text-charcoal-light shrink-0 mt-0.5" />
+              <p>
+                <strong className="text-charcoal font-medium">Courier Transit:</strong> 2–5 business days across India after dispatch.
+              </p>
             </div>
           </div>
 
-          {/* Variants Selector */}
           {product.variants && product.variants.length > 0 && (
             <div className="mt-8 space-y-3">
               <div className="flex items-center justify-between text-xs">
@@ -255,7 +276,13 @@ export function ProductDetailView({ product }: ProductDetailProps) {
                   <span className="font-normal text-charcoal-muted">{selectedVariant?.name}</span>
                 </span>
                 <span className="text-[11px] text-charcoal-light">
-                  {isOutOfStock ? "Out of Stock" : `${selectedVariant?.stock} available`}
+                  {product.isMadeToOrder
+                    ? selectedVariant?.isAvailable
+                      ? "Crafted to order"
+                      : "Unavailable"
+                    : isOutOfStock
+                    ? "Sold Out"
+                    : `${variantAvailableStock} available`}
                 </span>
               </div>
 
@@ -263,6 +290,8 @@ export function ProductDetailView({ product }: ProductDetailProps) {
                 {product.variants.map((v) => {
                   const isSelected = selectedVariant?.id === v.id;
                   const isColor = v.value?.startsWith("#");
+                  const vAvail = Math.max(0, v.stock - (v.reservedStock || 0));
+                  const vDisabled = product.isMadeToOrder ? !v.isAvailable : !v.isAvailable || vAvail <= 0;
 
                   return (
                     <button
@@ -272,11 +301,11 @@ export function ProductDetailView({ product }: ProductDetailProps) {
                         setSelectedVariant(v);
                         setQuantity(1);
                       }}
-                      disabled={!v.isAvailable || v.stock <= 0}
+                      disabled={vDisabled}
                       className={`flex items-center space-x-2 px-3.5 py-2 rounded-md border text-xs font-sans transition-all ${
                         isSelected
                           ? "border-charcoal bg-white ring-1 ring-charcoal font-medium text-charcoal shadow-xs"
-                          : v.stock <= 0
+                          : vDisabled
                           ? "opacity-40 cursor-not-allowed border-brand-border line-through"
                           : "border-brand-border hover:border-charcoal text-charcoal bg-transparent"
                       }`}
@@ -295,10 +324,8 @@ export function ProductDetailView({ product }: ProductDetailProps) {
             </div>
           )}
 
-          {/* Quantity and Actions */}
           <div className="mt-8 space-y-4">
             <div className="flex items-center space-x-4">
-              {/* Quantity selector */}
               <div className="flex items-center border border-brand-border rounded-md bg-white">
                 <button
                   type="button"
@@ -321,7 +348,6 @@ export function ProductDetailView({ product }: ProductDetailProps) {
                 </button>
               </div>
 
-              {/* Add to Bag Button */}
               <button
                 type="button"
                 onClick={handleAddToBag}
@@ -333,18 +359,22 @@ export function ProductDetailView({ product }: ProductDetailProps) {
               </button>
             </div>
 
-            {/* Buy Now Button */}
-            <button
-              type="button"
-              onClick={handleBuyNow}
-              disabled={isOutOfStock}
-              className="w-full py-3.5 px-6 bg-brand-red hover:bg-brand-red-hover text-cream text-xs uppercase tracking-[0.15em] font-sans font-medium rounded-md transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Buy It Now &bull; {formatINR(product.pricePaise * quantity)}
-            </button>
+            {!isPreviewMode ? (
+              <button
+                type="button"
+                onClick={handleBuyNow}
+                disabled={isOutOfStock}
+                className="w-full py-3.5 px-6 bg-brand-red hover:bg-brand-red-hover text-cream text-xs uppercase tracking-[0.15em] font-sans font-medium rounded-md transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Buy It Now &bull; {formatINR(unitPricePaise * quantity)}
+              </button>
+            ) : (
+              <div className="w-full py-2.5 px-4 bg-brand-neutral border border-brand-border rounded-md text-center text-[11px] text-charcoal-muted">
+                Preview Mode — Checkout &amp; payments disabled on GitHub Pages
+              </div>
+            )}
           </div>
 
-          {/* Complimentary Handwritten Gift Message Toggle */}
           <div className="mt-6 pt-6 border-t border-brand-border">
             {!showGiftMessageInput ? (
               <button
@@ -385,9 +415,7 @@ export function ProductDetailView({ product }: ProductDetailProps) {
             )}
           </div>
 
-          {/* Accordion Tabs for Materials, Care, Shipping */}
           <div className="mt-8 border-t border-brand-border divide-y divide-brand-border text-xs font-sans">
-            {/* Story & Description */}
             <div className="py-4">
               <p className="text-sm font-medium tracking-wide text-charcoal font-serif mb-2">
                 The Artisan Note
@@ -397,7 +425,6 @@ export function ProductDetailView({ product }: ProductDetailProps) {
               </p>
             </div>
 
-            {/* Materials Accordion */}
             <div className="py-3">
               <button
                 type="button"
@@ -420,7 +447,6 @@ export function ProductDetailView({ product }: ProductDetailProps) {
               )}
             </div>
 
-            {/* Care Instructions */}
             <div className="py-3">
               <button
                 type="button"
@@ -441,7 +467,6 @@ export function ProductDetailView({ product }: ProductDetailProps) {
               )}
             </div>
 
-            {/* Shipping & Delivery Guarantee */}
             <div className="py-3">
               <button
                 type="button"
@@ -460,7 +485,7 @@ export function ProductDetailView({ product }: ProductDetailProps) {
               {accordionOpen.shipping && (
                 <div className="mt-2 text-charcoal-muted leading-relaxed font-light space-y-1.5">
                   <p>
-                    Packed with archival tissue paper and durable corrugated shipping boxes to guarantee petal shape preservation during transit.
+                    Packed with archival tissue paper and durable corrugated boxes. Ready-to-ship orders leave within 1–2 business days; made-to-order pieces craft in {product.productionDays || 3} business days first.
                   </p>
                   <p className="text-brand-red font-medium">
                     Complimentary domestic shipping automatically applied on orders above ₹999.
@@ -474,4 +499,3 @@ export function ProductDetailView({ product }: ProductDetailProps) {
     </div>
   );
 }
-

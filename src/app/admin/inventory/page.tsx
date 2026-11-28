@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Boxes, Plus, Check, RefreshCw, AlertTriangle, ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { Check, RefreshCw, ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 export default function AdminInventoryPage() {
   const [products, setProducts] = useState<any[]>([]);
@@ -56,15 +56,14 @@ export default function AdminInventoryPage() {
   return (
     <AdminLayout>
       <div className="space-y-8">
-        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-brand-border gap-4">
           <div>
             <span className="text-[11px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium">
-              Stock &amp; Ledger
+              Stock &amp; Reservations
             </span>
             <h1 className="font-serif text-3xl text-charcoal mt-1">Inventory Management</h1>
             <p className="text-xs text-charcoal-muted mt-0.5">
-              Adjust variant stock levels and review immutable inventory movement audit logs.
+              Ready-to-ship physical stock vs checkout reservations, separated from Made-to-Order studio pieces.
             </p>
           </div>
 
@@ -85,12 +84,11 @@ export default function AdminInventoryPage() {
           </div>
         )}
 
-        {/* Inventory Stock Levels Table */}
         <div className="bg-white rounded-xl border border-brand-border overflow-hidden shadow-xs">
           <div className="p-4 border-b border-brand-border bg-brand-neutral/30 flex items-center justify-between">
-            <h2 className="font-serif text-lg text-charcoal">Current Physical Stock</h2>
+            <h2 className="font-serif text-lg text-charcoal">Stock &amp; Fulfilment Mode</h2>
             <span className="text-xs text-charcoal-muted font-sans">
-              {products.length} catalogued creations
+              {products.length} active creations
             </span>
           </div>
 
@@ -99,72 +97,108 @@ export default function AdminInventoryPage() {
               <thead className="text-[11px] uppercase tracking-wider text-charcoal-muted border-b border-brand-border">
                 <tr>
                   <th className="py-3 px-4">Creation</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Overall Stock</th>
-                  <th className="py-3 px-4">Variants &amp; Stock</th>
-                  <th className="py-3 px-4 text-right">Quick Restock</th>
+                  <th className="py-3 px-4">Fulfilment Type</th>
+                  <th className="py-3 px-4">Available / Reserved</th>
+                  <th className="py-3 px-4">Variants</th>
+                  <th className="py-3 px-4 text-right">Quick Adjust</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-border-subtle">
                 {products.map((p) => {
                   const stock = p.inventory?.stockQuantity ?? 0;
+                  const reserved = p.inventory?.reservedQuantity ?? 0;
+                  const available = Math.max(0, stock - reserved);
                   return (
                     <tr key={p.id} className="hover:bg-brand-neutral/20 transition-colors">
                       <td className="py-4 px-4 font-serif text-charcoal font-medium">
                         {p.title}
-                      </td>
-                      <td className="py-4 px-4 text-charcoal-muted">{p.category?.name}</td>
-                      <td className="py-4 px-4">
-                        <span
-                          className={`font-semibold ${
-                            stock <= 5 ? "text-rose-700 font-bold" : "text-charcoal"
-                          }`}
-                        >
-                          {stock} units
+                        <span className="block text-[10px] font-sans text-charcoal-muted font-normal">
+                          {p.category?.name}
                         </span>
-                        {stock <= 5 && (
-                          <span className="ml-2 text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 uppercase font-medium">
-                            Low
+                      </td>
+                      <td className="py-4 px-4">
+                        {p.isMadeToOrder ? (
+                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-medium">
+                            Made to Order ({p.productionDays}d craft)
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-medium">
+                            Ready to Ship
                           </span>
                         )}
                       </td>
+                      <td className="py-4 px-4">
+                        {p.isMadeToOrder ? (
+                          <span className="text-charcoal-muted">Crafted per order</span>
+                        ) : (
+                          <div>
+                            <span
+                              className={`font-semibold ${
+                                available <= 5 ? "text-rose-700 font-bold" : "text-charcoal"
+                              }`}
+                            >
+                              {available} available
+                            </span>
+                            {reserved > 0 && (
+                              <span className="block text-[10px] text-amber-700">
+                                {reserved} reserved in checkout
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
                       <td className="py-4 px-4 space-y-1">
-                        {p.variants?.map((v: any) => (
-                          <div key={v.id} className="flex items-center space-x-2 text-[11px]">
-                            <span className="text-charcoal font-medium">{v.name}:</span>
-                            <span className="text-charcoal-muted">{v.stock} in stock</span>
+                        {p.variants?.map((v: any) => {
+                          const vAvail = Math.max(0, v.stock - (v.reservedStock || 0));
+                          return (
+                            <div key={v.id} className="flex items-center space-x-2 text-[11px]">
+                              <span className="text-charcoal font-medium">{v.name}:</span>
+                              {!p.isMadeToOrder ? (
+                                <>
+                                  <span className="text-charcoal-muted">
+                                    {vAvail} avail{v.reservedStock ? ` (${v.reservedStock} held)` : ""}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRestock(p.id, v.id, 5)}
+                                    className="text-[10px] bg-brand-neutral hover:bg-brand-border px-1.5 py-0.5 rounded text-charcoal transition-colors"
+                                  >
+                                    +5
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRestock(p.id, v.id, -1)}
+                                    className="text-[10px] bg-brand-neutral hover:bg-brand-border px-1.5 py-0.5 rounded text-charcoal transition-colors"
+                                  >
+                                    -1
+                                  </button>
+                                </>
+                              ) : (
+                                <span className="text-charcoal-light">Active</span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </td>
+                      <td className="py-4 px-4 text-right space-x-1.5">
+                        {!p.isMadeToOrder && (
+                          <>
                             <button
                               type="button"
-                              onClick={() => handleRestock(p.id, v.id, 5)}
-                              className="text-[10px] bg-brand-neutral hover:bg-brand-border px-1.5 py-0.5 rounded text-charcoal transition-colors"
+                              onClick={() => handleRestock(p.id, null, 5)}
+                              className="px-2.5 py-1 bg-brand-neutral hover:bg-brand-border rounded text-charcoal transition-colors"
                             >
                               +5
                             </button>
-                          </div>
-                        ))}
-                      </td>
-                      <td className="py-4 px-4 text-right space-x-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleRestock(p.id, null, 5)}
-                          className="px-2.5 py-1 bg-brand-neutral hover:bg-brand-border rounded text-charcoal transition-colors"
-                        >
-                          +5
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRestock(p.id, null, 10)}
-                          className="px-2.5 py-1 bg-brand-neutral hover:bg-brand-border rounded text-charcoal transition-colors"
-                        >
-                          +10
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRestock(p.id, null, 25)}
-                          className="px-2.5 py-1 bg-charcoal hover:bg-brand-red text-cream rounded transition-colors"
-                        >
-                          +25
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRestock(p.id, null, 10)}
+                              className="px-2.5 py-1 bg-charcoal hover:bg-brand-red text-cream rounded transition-colors"
+                            >
+                              +10
+                            </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   );
@@ -174,11 +208,10 @@ export default function AdminInventoryPage() {
           </div>
         </div>
 
-        {/* Ledger: Inventory Movements Audit Log */}
         <div className="bg-white rounded-xl border border-brand-border overflow-hidden shadow-xs">
           <div className="p-4 border-b border-brand-border bg-brand-neutral/30">
-            <h2 className="font-serif text-lg text-charcoal">Inventory Movements Audit Log</h2>
-            <p className="text-[11px] text-charcoal-muted">Immutable record of sales and stock adjustments</p>
+            <h2 className="font-serif text-lg text-charcoal">Inventory Movements Ledger</h2>
+            <p className="text-[11px] text-charcoal-muted">Audit trail of paid deductions, cancellations, refunds, and restocks</p>
           </div>
 
           <div className="overflow-x-auto max-h-96">
@@ -237,4 +270,3 @@ export default function AdminInventoryPage() {
     </AdminLayout>
   );
 }
-

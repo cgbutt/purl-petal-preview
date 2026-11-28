@@ -15,7 +15,7 @@ export function Footer() {
             </p>
             <div className="pt-2">
               <span className="inline-block px-2.5 py-1 text-[10px] tracking-wider uppercase font-sans border border-brand-border text-charcoal-muted rounded">
-                Test Mode &bull; ₹0 Budget Run
+                Handcrafted in India &bull; Pan-India Dispatch
               </span>
             </div>
           </div>
@@ -120,7 +120,7 @@ export function Footer() {
 
         {/* Bottom Bar */}
         <div className="mt-16 pt-8 border-t border-brand-border flex flex-col sm:flex-row items-center justify-between text-[11px] text-charcoal-light font-sans space-y-4 sm:space-y-0">
-          <p>&copy; {new Date().getFullYear()} Purl &amp; Petal. All rights reserved. Locally hosted test environment.</p>
+          <p>&copy; {new Date().getFullYear()} Purl &amp; Petal. All rights reserved.</p>
           <p className="font-serif text-charcoal-muted">Crafted with care, yarn and love.</p>
         </div>
       </div>

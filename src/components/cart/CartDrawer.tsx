@@ -61,37 +61,49 @@ export function CartDrawer() {
   const freeShippingProgress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD_PAISE) * 100));
   const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_PAISE - subtotal);
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
+  const isPreviewMode =
+    typeof window !== "undefined" && Boolean((window as any).__PURL_PREVIEW_MODE__);
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     setCouponError("");
     setCouponSuccess("");
     const clean = couponCode.trim().toUpperCase();
+    if (!clean) return;
 
-    if (clean === "WELCOME10") {
-      applyCoupon({
-        code: "WELCOME10",
-        discountPaise: 0,
-        discountPercentage: 10,
+    if (isPreviewMode) {
+      setCouponError("Coupons & checkout are disabled in the public preview.");
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/checkout/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          couponCode: clean,
+          items: items.map((i) => ({
+            productId: i.productId,
+            variantId: i.variantId || null,
+            title: i.title,
+            quantity: i.quantity,
+          })),
+        }),
       });
-      setCouponSuccess("10% boutique discount applied!");
-      setCouponCode("");
-    } else if (clean === "PETAL50") {
-      applyCoupon({
-        code: "PETAL50",
-        discountPaise: 5000, // ₹50
-      });
-      setCouponSuccess("₹50 discount applied!");
-      setCouponCode("");
-    } else if (clean === "FREESHIP") {
-      applyCoupon({
-        code: "FREESHIP",
-        discountPaise: 0,
-        freeShipping: true,
-      });
-      setCouponSuccess("Complimentary shipping unlocked!");
-      setCouponCode("");
-    } else {
-      setCouponError("Invalid or expired coupon. Try WELCOME10 or PETAL50.");
+      const data = await res.json();
+      if (data.success && data.appliedCoupon) {
+        applyCoupon({
+          code: data.appliedCoupon.code,
+          discountPaise: data.appliedCoupon.discountPaise,
+          freeShipping: data.appliedCoupon.freeShipping,
+        });
+        setCouponSuccess(`Coupon ${data.appliedCoupon.code} applied!`);
+        setCouponCode("");
+      } else {
+        setCouponError(data.couponError || data.error || "Invalid or inapplicable coupon code.");
+      }
+    } catch {
+      setCouponError("Could not validate coupon right now.");
     }
   };
 
@@ -302,14 +314,20 @@ export function CartDrawer() {
 
             {/* Actions */}
             <div className="space-y-2 pt-2">
-              <Link
-                href="/checkout"
-                onClick={closeCart}
-                className="w-full py-3.5 bg-brand-red text-cream text-xs uppercase tracking-[0.15em] font-sans font-medium flex items-center justify-center space-x-2 hover:bg-brand-red-hover transition-colors rounded-sm"
-              >
-                <span>Proceed to Guest Checkout</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+              {isPreviewMode ? (
+                <div className="w-full py-3 px-4 bg-brand-neutral border border-brand-border text-charcoal-muted text-xs text-center rounded-sm">
+                  Public Preview — Checkout &amp; payments disabled
+                </div>
+              ) : (
+                <Link
+                  href="/checkout"
+                  onClick={closeCart}
+                  className="w-full py-3.5 bg-brand-red text-cream text-xs uppercase tracking-[0.15em] font-sans font-medium flex items-center justify-center space-x-2 hover:bg-brand-red-hover transition-colors rounded-sm"
+                >
+                  <span>Proceed to Guest Checkout</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={closeCart}

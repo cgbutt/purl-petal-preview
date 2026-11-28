@@ -13,7 +13,10 @@ export interface ProductVariantData {
   name: string;
   type: string;
   value: string;
+  priceAdjustmentPaise?: number;
   stock: number;
+  reservedStock?: number;
+  isAvailable?: boolean;
 }
 
 export interface ProductData {
@@ -50,19 +53,28 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
 
   const primaryImage = product.images?.[0]?.url || "/products/forever-rose-bouquet.svg";
 
+  const availableStock = selectedVariant
+    ? Math.max(0, selectedVariant.stock - (selectedVariant.reservedStock || 0))
+    : 0;
+  const isSoldOut = !product.isMadeToOrder && availableStock <= 0;
+  const unitPrice = product.pricePaise + (selectedVariant?.priceAdjustmentPaise || 0);
+
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isSoldOut) return;
 
     addItem({
       productId: product.id,
       variantId: selectedVariant?.id || null,
       title: product.title,
       variantName: selectedVariant?.name || null,
-      price: product.pricePaise,
+      price: unitPrice,
       image: primaryImage,
       quantity: 1,
-      maxStock: selectedVariant?.stock || 20,
+      maxStock: product.isMadeToOrder ? 10 : availableStock,
+      isMadeToOrder: product.isMadeToOrder,
+      productionDays: product.isMadeToOrder ? product.productionDays || 3 : 0,
     });
 
     setAddedRecently(true);
@@ -136,14 +148,18 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           <button
             type="button"
             onClick={handleQuickAdd}
-            disabled={addedRecently}
+            disabled={addedRecently || isSoldOut}
             className={`w-full py-2.5 px-4 rounded-md text-xs uppercase tracking-wider font-sans font-medium flex items-center justify-center space-x-1.5 shadow-md transition-all ${
-              addedRecently
+              isSoldOut
+                ? "bg-charcoal/70 text-cream/80 cursor-not-allowed"
+                : addedRecently
                 ? "bg-green-800 text-cream"
                 : "bg-charcoal/90 hover:bg-brand-red text-cream backdrop-blur-xs"
             }`}
           >
-            {addedRecently ? (
+            {isSoldOut ? (
+              <span>Sold Out</span>
+            ) : addedRecently ? (
               <>
                 <Check className="w-3.5 h-3.5" />
                 <span>Added to Bag</span>

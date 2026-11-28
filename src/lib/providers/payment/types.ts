@@ -1,58 +1,62 @@
-export type PaymentMethod = "UPI" | "CREDIT_CARD" | "DEBIT_CARD" | "COD";
+export type PaymentMethod = "UPI" | "CARD" | "NETBANKING" | "WALLET" | "RAZORPAY_CHECKOUT";
 
-export type PaymentStatus = "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED" | "REFUNDED";
+export type PaymentStatus =
+  | "PENDING"
+  | "AUTHORIZED"
+  | "CAPTURED"
+  | "SUCCESS"
+  | "FAILED"
+  | "CANCELLED"
+  | "REFUND_PENDING"
+  | "REFUNDED";
 
-export interface CreatePaymentInput {
+export interface RazorpayPublicConfig {
+  enabled: boolean;
+  keyId: string | null;
+  mode: "TEST" | "LIVE" | "DISABLED";
+  reason?: string;
+}
+
+export interface CreateGatewayOrderInput {
   orderId: string;
   orderNumber: string;
   amountPaise: number;
-  method: PaymentMethod;
-  customer: {
-    fullName: string;
-    email: string;
-    phone: string;
-  };
-  metadata?: Record<string, any>;
-  testOutcome?: "SUCCESS" | "FAILED" | "CANCELLED" | "PENDING";
+  currency?: "INR";
+  notes?: Record<string, string>;
 }
 
-export interface PaymentResult {
-  paymentId: string;
-  transactionRef: string;
-  status: PaymentStatus;
-  provider: string;
-  method: PaymentMethod;
+export interface GatewayOrderResult {
+  providerOrderId: string;
   amountPaise: number;
-  gatewayResponse?: any;
-  errorMessage?: string;
+  currency: string;
+  status: string;
+  mode: "TEST" | "LIVE";
 }
 
-export interface VerifyPaymentInput {
-  paymentId: string;
-  orderId: string;
-  status: "SUCCESS" | "FAILED" | "CANCELLED" | "PENDING";
-  transactionRef?: string;
+export interface RazorpayPaymentEntity {
+  id: string;
+  entity: "payment";
+  amount: number;
+  currency: string;
+  status: "created" | "authorized" | "captured" | "refunded" | "failed";
+  order_id: string | null;
+  method: string;
+  captured: boolean;
+  email?: string;
+  contact?: string;
+  error_code?: string | null;
+  error_description?: string | null;
+  error_reason?: string | null;
 }
 
-export interface RefundInput {
-  paymentId: string;
-  orderId: string;
-  amountPaise: number;
-  reason: string;
+export interface RazorpayRefundEntity {
+  id: string;
+  entity: "refund";
+  amount: number;
+  currency: string;
+  payment_id: string;
+  status: "pending" | "processed" | "failed";
+  speed_requested?: string;
+  speed_processed?: string;
+  notes?: Record<string, string>;
 }
-
-export interface RefundResult {
-  refundId: string;
-  paymentId: string;
-  amountPaise: number;
-  status: "COMPLETED" | "PENDING" | "FAILED";
-  reason: string;
-}
-
-export interface PaymentProvider {
-  name: string;
-  createPayment(input: CreatePaymentInput): Promise<PaymentResult>;
-  verifyPayment(input: VerifyPaymentInput): Promise<PaymentResult>;
-  refund(input: RefundInput): Promise<RefundResult>;
-}
-

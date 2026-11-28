@@ -3,19 +3,26 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { formatINR } from "@/lib/utils";
-import { CheckCircle2, Package, ArrowRight, Truck, Mail, Gift } from "lucide-react";
+import { isRazorpayConfigured } from "@/lib/providers/payment";
+import { reconcileOrderWithRazorpay } from "@/lib/order-fulfillment";
+import { CheckCircle2, Truck, Clock, AlertCircle } from "lucide-react";
 import { OrderConfetti } from "@/components/order/OrderConfetti";
 
 export const revalidate = 0;
 
 interface OrderConfirmationPageProps {
   params: Promise<{ orderId: string }>;
+  searchParams: Promise<{ token?: string }>;
 }
 
-export default async function OrderConfirmationPage({ params }: OrderConfirmationPageProps) {
+export default async function OrderConfirmationPage({
+  params,
+  searchParams,
+}: OrderConfirmationPageProps) {
   const { orderId } = await params;
+  const { token } = await searchParams;
 
-  const order = await prisma.order.findUnique({
+  let order = await prisma.order.findUnique({
     where: { id: orderId },
     include: {
       items: true,
@@ -25,46 +32,105 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
     },
   });
 
-  if (!order) {
+  if (!order || !token || token !== order.trackingToken) {
     notFound();
   }
 
-  const shipment = order.shipments[0];
-  const payment = order.payments[0];
+  // Reconcile once on arrival if payment hasn't been marked PAID yet (e.g., browser closed or slow webhook)
+  if (order.paymentStatus !== "PAID" && isRazorpayConfigured() && order.razorpayOrderId) {
+    try {
+      await reconcileOrderWithRazorpay(order.id);
+      const refreshed = await prisma.order.findUnique({
+        where: { id: orderId },
+        include: {
+          items: true,
+          shippingAddress: true,
+          payments: true,
+          shipments: true,
+        },
+      });
+      if (!refreshed) notFound();
+      order = refreshed;
+    } catch (e) {
+      console.warn("Confirmation reconcile check error:", e);
+    }
+  }
+
+  const isPaid = order.paymentStatus === "PAID";
+  const isPending = order.paymentStatus === "PENDING" || order.paymentStatus === "AUTHORIZED";
+  const shipment = order.shipments[0] || null;
+  const payment = order.payments.find((p) => p.status === "CAPTURED" || p.status === "SUCCESS") || order.payments[0];
 
   return (
     <div className="min-h-screen bg-cream py-16">
-      {/* Client Confetti Component */}
-      <OrderConfetti />
+      {isPaid && <OrderConfetti />}
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        {/* Success Card */}
         <div className="bg-white rounded-2xl border border-brand-border p-8 sm:p-12 shadow-sm text-center space-y-4">
-          <div className="w-16 h-16 bg-green-50 text-green-700 rounded-full flex items-center justify-center mx-auto border border-green-200">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
+          {isPaid ? (
+            <>
+              <div className="w-16 h-16 bg-green-50 text-green-700 rounded-full flex items-center justify-center mx-auto border border-green-200">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <span className="text-[11px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium block">
+                Thank you for ordering with Purl &amp; Petal
+              </span>
+              <h1 className="font-serif text-3xl sm:text-4xl text-charcoal">
+                {shipment ? "Your parcel is ready for dispatch" : "Preparing your order"}
+              </h1>
+              <p className="text-xs sm:text-sm text-charcoal-muted max-w-md mx-auto font-sans font-light leading-relaxed">
+                Payment verified for order <strong className="text-charcoal font-semibold">#{order.orderNumber}</strong>. A confirmation has been queued for <strong>{order.customerEmail}</strong>.
+              </p>
+            </>
+          ) : isPending ? (
+            <>
+              <div className="w-16 h-16 bg-amber-50 text-amber-700 rounded-full flex items-center justify-center mx-auto border border-amber-200">
+                <Clock className="w-8 h-8" />
+              </div>
+              <span className="text-[11px] uppercase tracking-[0.2em] font-sans text-amber-800 font-medium block">
+                Awaiting Payment Confirmation
+              </span>
+              <h1 className="font-serif text-3xl sm:text-4xl text-charcoal">
+                Verifying your payment
+              </h1>
+              <p className="text-xs sm:text-sm text-charcoal-muted max-w-md mx-auto font-sans font-light leading-relaxed">
+                Order <strong>#{order.orderNumber}</strong> is currently <strong>{order.paymentStatus}</strong>. Refresh in a few moments once your bank/UPI confirms capture.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="w-16 h-16 bg-red-50 text-brand-red rounded-full flex items-center justify-center mx-auto border border-brand-red/30">
+                <AlertCircle className="w-8 h-8" />
+              </div>
+              <span className="text-[11px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium block">
+                Payment Not Completed
+              </span>
+              <h1 className="font-serif text-3xl sm:text-4xl text-charcoal">
+                Order #{order.orderNumber} ({order.paymentStatus})
+              </h1>
+              <p className="text-xs sm:text-sm text-charcoal-muted max-w-md mx-auto font-sans font-light leading-relaxed">
+                No payment has been captured for this order. You may return to checkout to place a fresh order.
+              </p>
+            </>
+          )}
 
-          <span className="text-[11px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium block">
-            Thank you for ordering with purl &amp; petal
-          </span>
-
-          <h1 className="font-serif text-3xl sm:text-4xl text-charcoal">
-            Your piece is being prepared
-          </h1>
-
-          <p className="text-xs sm:text-sm text-charcoal-muted max-w-md mx-auto font-sans font-light leading-relaxed">
-            We have confirmed your order <strong className="text-charcoal font-semibold">#{order.orderNumber}</strong>. A confirmation dispatch has been sent to <strong>{order.customerEmail}</strong>.
-          </p>
-
-          {/* Quick Tracking Action */}
           <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href={`/track?token=${order.trackingToken}`}
-              className="px-6 py-3 bg-charcoal hover:bg-brand-red text-cream text-xs uppercase tracking-[0.15em] font-sans font-medium rounded-md transition-colors flex items-center space-x-2"
-            >
-              <Truck className="w-4 h-4" />
-              <span>Track Your Package</span>
-            </Link>
+            {isPaid ? (
+              <Link
+                href={`/track?token=${order.trackingToken}`}
+                className="px-6 py-3 bg-charcoal hover:bg-brand-red text-cream text-xs uppercase tracking-[0.15em] font-sans font-medium rounded-md transition-colors flex items-center space-x-2"
+              >
+                <Truck className="w-4 h-4" />
+                <span>Track Your Order</span>
+              </Link>
+            ) : (
+              <Link
+                href="/checkout"
+                className="px-6 py-3 bg-brand-red hover:bg-brand-red-hover text-cream text-xs uppercase tracking-[0.15em] font-sans font-medium rounded-md transition-colors"
+              >
+                Return to Checkout
+              </Link>
+            )}
             <Link
               href="/shop"
               className="px-6 py-3 border border-brand-border hover:border-charcoal text-charcoal text-xs uppercase tracking-[0.15em] font-sans font-medium rounded-md transition-colors"
@@ -74,14 +140,13 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
           </div>
         </div>
 
-        {/* Order Details Breakdown Card */}
+        {/* Breakdown */}
         <div className="mt-8 bg-white rounded-xl border border-brand-border p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between border-b border-brand-border pb-4">
             <h2 className="font-serif text-xl text-charcoal">Order Summary</h2>
             <span className="font-mono text-xs text-charcoal-muted">#{order.orderNumber}</span>
           </div>
 
-          {/* Items */}
           <div className="divide-y divide-brand-border-subtle">
             {order.items.map((item) => (
               <div key={item.id} className="py-4 flex items-center justify-between gap-4">
@@ -96,6 +161,9 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
                     )}
                     <p className="text-xs text-charcoal-light">
                       Qty: {item.quantity} &times; {formatINR(item.pricePaise)}
+                      {item.isMadeToOrder
+                        ? ` • Made to Order (${item.productionDays || 3}d craft)`
+                        : " • Ready to Ship"}
                     </p>
                   </div>
                 </div>
@@ -106,7 +174,6 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
             ))}
           </div>
 
-          {/* Pricing Totals */}
           <div className="border-t border-brand-border pt-4 space-y-2 text-xs font-sans text-charcoal-muted">
             <div className="flex justify-between">
               <span>Subtotal</span>
@@ -125,12 +192,11 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
               </span>
             </div>
             <div className="flex justify-between text-sm font-semibold text-charcoal pt-3 border-t border-brand-border">
-              <span>Amount Paid (Test Mode)</span>
+              <span>{isPaid ? "Amount Paid" : "Order Total"}</span>
               <span className="text-base text-brand-red">{formatINR(order.totalPaise)}</span>
             </div>
           </div>
 
-          {/* Shipping Address & Gift Note */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 border-t border-brand-border text-xs font-sans">
             <div>
               <h4 className="uppercase tracking-wider font-semibold text-charcoal mb-2">
@@ -145,23 +211,24 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
                 {order.shippingAddress?.city}, {order.shippingAddress?.state} —{" "}
                 <span className="font-mono">{order.shippingAddress?.postalCode}</span>
               </p>
-              <p className="text-charcoal-muted mt-1">Phone: +91 {order.shippingAddress?.phone}</p>
             </div>
 
             <div>
               <h4 className="uppercase tracking-wider font-semibold text-charcoal mb-2">
-                Payment &amp; Logistics
+                Payment &amp; Dispatch
               </h4>
-              <p className="text-charcoal">
-                Method: <strong className="font-medium">{payment?.method || "UPI"}</strong>
+              <p className="text-charcoal-muted">
+                Payment: <span className="font-semibold text-charcoal">{order.paymentStatus}</span>
+                {payment?.providerPaymentId ? ` (${payment.providerPaymentId})` : ""}
               </p>
-              <p className="text-charcoal-muted mt-0.5">
-                Status: <span className="text-green-700 font-medium">{order.paymentStatus}</span> (Simulation)
-              </p>
-              {shipment && (
+              {shipment ? (
                 <p className="text-charcoal-muted mt-1">
-                  Carrier: {shipment.carrier} <br />
-                  Tracking: <span className="font-mono font-medium">{shipment.trackingNumber}</span>
+                  Courier: <strong className="text-charcoal">{shipment.carrier}</strong> <br />
+                  AWB: <span className="font-mono font-medium text-charcoal">{shipment.trackingNumber}</span>
+                </p>
+              ) : (
+                <p className="text-charcoal-muted mt-1">
+                  Fulfilment: <strong className="text-charcoal">Preparing your order</strong>
                 </p>
               )}
               {order.giftMessage && (
@@ -181,4 +248,3 @@ export default async function OrderConfirmationPage({ params }: OrderConfirmatio
     </div>
   );
 }
-

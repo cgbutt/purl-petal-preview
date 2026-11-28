@@ -1,19 +1,67 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkAdminPassword, setAdminSessionCookie, clearAdminSessionCookie } from "@/lib/admin-auth";
+import {
+  checkAdminPassword,
+  checkLoginRateLimit,
+  clearAdminSessionCookie,
+  clearLoginRateLimit,
+  getClientIp,
+  isAdminAuthConfigured,
+  recordFailedLoginAttempt,
+  setAdminSessionCookie,
+} from "@/lib/admin-auth";
 
 export async function POST(req: NextRequest) {
   try {
-    const { password } = await req.json();
-
-    if (!checkAdminPassword(password)) {
-      return NextResponse.json({ success: false, error: "Incorrect development admin password." }, { status: 401 });
+    if (!isAdminAuthConfigured()) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Admin authentication is not configured. Set ADMIN_PASSWORD (or ADMIN_PASSWORD_HASH) and ADMIN_SESSION_SECRET in environment variables.",
+        },
+        { status: 503 }
+      );
     }
 
+    const ip = getClientIp(req);
+    const rate = await checkLoginRateLimit(ip);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Too many failed login attempts. Try again in ${Math.ceil(
+            (rate.retryAfterSeconds || 900) / 60
+          )} minute(s).`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds || 900) },
+        }
+      );
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const password = typeof body?.password === "string" ? body.password : "";
+
+    const valid = await checkAdminPassword(password);
+    if (!valid) {
+      await recordFailedLoginAttempt(ip);
+      return NextResponse.json(
+        { success: false, error: "Invalid admin credentials." },
+        { status: 401 }
+      );
+    }
+
+    await clearLoginRateLimit(ip);
     await setAdminSessionCookie();
 
     return NextResponse.json({ success: true, message: "Admin authenticated." });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    console.error("Admin login error:", err);
+    return NextResponse.json(
+      { success: false, error: "Authentication service error." },
+      { status: 500 }
+    );
   }
 }
 
@@ -21,4 +69,3 @@ export async function DELETE() {
   await clearAdminSessionCookie();
   return NextResponse.json({ success: true });
 }
-

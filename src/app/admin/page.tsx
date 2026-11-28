@@ -40,9 +40,12 @@ export default async function AdminDashboardPage() {
 
   const totalCustomersCount = await prisma.customer.count();
 
-  // Low stock calculation: products with total inventory <= 5
+  // Low stock calculation: ready-to-ship products with available inventory <= 10
   const lowStockInventories = await prisma.inventory.findMany({
-    where: { stockQuantity: { lte: 10 } },
+    where: {
+      stockQuantity: { lte: 10 },
+      product: { isMadeToOrder: false, isArchived: false },
+    },
     include: { product: true },
   });
 
@@ -59,7 +62,7 @@ export default async function AdminDashboardPage() {
             </span>
             <h1 className="font-serif text-3xl text-charcoal mt-1">Dashboard Overview</h1>
             <p className="text-xs text-charcoal-muted mt-0.5">
-              Metrics calculated directly from your local SQLite database records.
+              Live order, inventory, and revenue analytics from your database.
             </p>
           </div>
 
@@ -91,7 +94,7 @@ export default async function AdminDashboardPage() {
               {formatINR(totalRevenuePaise)}
             </p>
             <p className="text-[11px] text-charcoal-light">
-              From {paidOrders.length} verified test transactions
+              From {paidOrders.length} captured transactions
             </p>
           </div>
 

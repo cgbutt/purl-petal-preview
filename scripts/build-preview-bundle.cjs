@@ -47,10 +47,20 @@ import { usePathname, go } from 'next/navigation';
 
 const products = ${JSON.stringify(products).replaceAll('/products/', 'products/')};
 
+window.__PURL_PREVIEW_MODE__ = true;
+
 const realFetch = window.fetch.bind(window);
 window.fetch = (url, ...args) => {
   if (typeof url === 'string' && url.startsWith('/api/')) {
     const u = new URL(url, location.origin);
+    if (u.pathname.startsWith('/api/checkout/') || u.pathname.startsWith('/api/payment/')) {
+      return Promise.resolve(new Response(JSON.stringify({
+        success: false,
+        paymentsEnabled: false,
+        mode: 'DISABLED',
+        error: 'Checkout and payments are disabled in this public storefront preview.'
+      }), { status: 503, headers: { 'Content-Type': 'application/json' } }));
+    }
     const q = (u.searchParams.get('q') || '').toLowerCase();
     return Promise.resolve(Response.json({
       success: true,

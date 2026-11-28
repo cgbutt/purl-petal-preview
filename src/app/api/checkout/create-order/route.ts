@@ -1,39 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getShippingProvider } from "@/lib/providers/shipping";
-import { sendLocalEmail } from "@/lib/providers/email/email-service";
+import { validatePincode } from "@/lib/providers/shipping";
+import {
+  createRazorpayOrder,
+  getRazorpayPublicConfig,
+  PaymentNotConfiguredError,
+} from "@/lib/providers/payment";
+import { calculateCheckoutQuote, QuoteValidationError } from "@/lib/checkout-pricing";
+import {
+  OutOfStockError,
+  releaseExpiredReservations,
+  releaseReservationsForOrder,
+  reserveStockForOrder,
+} from "@/lib/inventory";
+import { generateOrderNumber, generateTrackingToken } from "@/lib/order-fulfillment";
 
 const checkoutSchema = z.object({
-  fullName: z.string().min(2, "Full name must be at least 2 characters"),
-  email: z.string().email("Valid email required for order confirmation"),
-  phone: z.string().regex(/^[6-9]\d{9}$/, "Please enter a valid 10-digit Indian phone number"),
-  streetAddress: z.string().min(5, "Street address must be at least 5 characters"),
-  landmark: z.string().optional(),
-  city: z.string().min(2, "City name is required"),
-  state: z.string().min(2, "State name is required"),
-  postalCode: z.string().regex(/^\d{6}$/, "PIN code must be exactly 6 digits"),
-  giftMessage: z.string().max(200).optional(),
-  couponCode: z.string().optional(),
-  items: z.array(
-    z.object({
-      productId: z.string(),
-      variantId: z.string().nullable().optional(),
-      title: z.string(),
-      variantName: z.string().nullable().optional(),
-      price: z.number().positive(),
-      image: z.string(),
-      quantity: z.number().int().positive(),
-      giftMessage: z.string().nullable().optional(),
-    })
-  ).min(1, "At least one item required"),
+  fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(120),
+  email: z.string().trim().email("Valid email required for order confirmation").max(160),
+  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Please enter a valid 10-digit Indian phone number"),
+  streetAddress: z.string().trim().min(5, "Street address must be at least 5 characters").max(250),
+  landmark: z.string().trim().max(160).optional(),
+  city: z.string().trim().min(2, "City name is required").max(80),
+  state: z.string().trim().min(2, "State name is required").max(80),
+  postalCode: z.string().trim().regex(/^[1-9]\d{5}$/, "PIN code must be 6 digits"),
+  giftMessage: z.string().trim().max(200).optional(),
+  couponCode: z.string().trim().max(40).optional(),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        variantId: z.string().nullable().optional(),
+        title: z.string().optional(),
+        quantity: z.number().int().positive().max(50),
+        giftMessage: z.string().max(200).nullable().optional(),
+      })
+    )
+    .min(1, "At least one item required"),
 });
 
 export async function POST(req: NextRequest) {
   try {
+    const gatewayConfig = getRazorpayPublicConfig();
+    if (!gatewayConfig.enabled) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Online payments are disabled because Razorpay credentials are not configured.",
+        },
+        { status: 503 }
+      );
+    }
+
     const rawBody = await req.json();
     const parsed = checkoutSchema.safeParse(rawBody);
-
     if (!parsed.success) {
       return NextResponse.json(
         { success: false, errors: parsed.error.flatten().fieldErrors },
@@ -43,9 +65,8 @@ export async function POST(req: NextRequest) {
 
     const data = parsed.data;
 
-    // Verify PIN code using shipping provider
-    const shippingProvider = getShippingProvider();
-    const pinCheck = await shippingProvider.validatePincode(data.postalCode);
+    // 1. Validate PIN code / estimate courier transit time
+    const pinCheck = await validatePincode(data.postalCode);
     if (!pinCheck.valid) {
       return NextResponse.json(
         { success: false, errors: { postalCode: [pinCheck.message || "Invalid PIN code"] } },
@@ -53,212 +74,206 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Server-side database verification of items & prices
-    let subtotalPaise = 0;
-    const orderItemsData = [];
+    // 2. Release expired reservations & reserve stock + create pending order atomically
+    let createdOrderId = "";
+    let createdOrderNumber = "";
+    let createdTrackingToken = "";
+    let createdTotalPaise = 0;
+    let quoteSummary: Awaited<ReturnType<typeof calculateCheckoutQuote>> | null = null;
 
-    for (const item of data.items) {
-      const dbProduct = await prisma.product.findUnique({
-        where: { id: item.productId },
-        include: { variants: true },
+    await prisma.$transaction(async (tx) => {
+      await releaseExpiredReservations(tx);
+
+      // Recompute authoritative totals from DB prices & validated coupon inside tx flow
+      const quote = await calculateCheckoutQuote({
+        items: data.items,
+        couponCode: data.couponCode,
+      });
+      quoteSummary = quote;
+
+      if (data.couponCode && quote.couponError) {
+        throw new QuoteValidationError(quote.couponError, 400);
+      }
+
+      if (quote.totalPaise < 100) {
+        throw new QuoteValidationError("Minimum payable order amount is ₹1.", 400);
+      }
+
+      const emailLower = data.email.toLowerCase();
+      const customer = await tx.customer.upsert({
+        where: { email: emailLower },
+        update: {
+          fullName: data.fullName,
+          phone: data.phone,
+        },
+        create: {
+          email: emailLower,
+          fullName: data.fullName,
+          phone: data.phone,
+        },
       });
 
-      if (!dbProduct || dbProduct.isArchived) {
-        return NextResponse.json(
-          { success: false, error: `Product "${item.title}" is no longer available.` },
-          { status: 400 }
-        );
-      }
+      const address = await tx.address.create({
+        data: {
+          customerId: customer.id,
+          fullName: data.fullName,
+          phone: data.phone,
+          streetAddress: data.streetAddress,
+          landmark: data.landmark || null,
+          city: data.city,
+          state: data.state,
+          postalCode: data.postalCode,
+          country: "India",
+        },
+      });
 
-      let availableStock = 20;
-      if (item.variantId) {
-        const variant = dbProduct.variants.find((v) => v.id === item.variantId);
-        if (!variant || !variant.isAvailable) {
-          return NextResponse.json(
-            { success: false, error: `Variant for "${dbProduct.title}" is unavailable.` },
-            { status: 400 }
-          );
-        }
-        availableStock = variant.stock;
-      }
+      const orderNumber = generateOrderNumber();
+      const trackingToken = generateTrackingToken();
 
-      if (item.quantity > availableStock) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Only ${availableStock} units of "${dbProduct.title}" are available in stock.`,
+      const order = await tx.order.create({
+        data: {
+          orderNumber,
+          customerId: customer.id,
+          customerEmail: emailLower,
+          customerName: data.fullName,
+          customerPhone: data.phone,
+          addressId: address.id,
+          currency: "INR",
+          subtotalPaise: quote.subtotalPaise,
+          discountPaise: quote.discountPaise,
+          shippingFeePaise: quote.shippingFeePaise,
+          totalPaise: quote.totalPaise,
+          estimatedProductionDays: quote.estimatedProductionDays,
+          estimatedTransitDays: pinCheck.estimatedTransitDays,
+          couponCode: quote.appliedCoupon?.code || null,
+          giftMessage: data.giftMessage || null,
+          trackingToken,
+          status: "PENDING_PAYMENT",
+          paymentStatus: "PENDING",
+          shippingStatus: "AWAITING_PAYMENT",
+          items: {
+            create: quote.items.map((item) => ({
+              productId: item.productId,
+              variantId: item.variantId,
+              title: item.title,
+              variantName: item.variantName,
+              isMadeToOrder: item.isMadeToOrder,
+              productionDays: item.productionDays,
+              pricePaise: item.pricePaise,
+              quantity: item.quantity,
+              totalPaise: item.totalPaise,
+              image: item.image,
+            })),
           },
-          { status: 400 }
-        );
-      }
-
-      const itemPrice = dbProduct.pricePaise;
-      const totalItemPaise = itemPrice * item.quantity;
-      subtotalPaise += totalItemPaise;
-
-      orderItemsData.push({
-        productId: dbProduct.id,
-        variantId: item.variantId || null,
-        title: dbProduct.title,
-        variantName: item.variantName || null,
-        pricePaise: itemPrice,
-        quantity: item.quantity,
-        totalPaise: totalItemPaise,
-        image: item.image,
-      });
-    }
-
-    // Coupon calculation
-    let discountPaise = 0;
-    let freeShipping = false;
-
-    if (data.couponCode) {
-      const coupon = await prisma.coupon.findUnique({
-        where: { code: data.couponCode.trim().toUpperCase() },
+        },
       });
 
-      if (coupon && coupon.isActive && coupon.usedCount < coupon.maxUses) {
-        if (subtotalPaise >= coupon.minSpendPaise) {
-          if (coupon.discountPercentage) {
-            discountPaise = Math.round((subtotalPaise * coupon.discountPercentage) / 100);
-          } else if (coupon.discountPaise) {
-            discountPaise = Math.min(coupon.discountPaise, subtotalPaise);
-          }
-          if (coupon.freeShipping) freeShipping = true;
+      // Atomic stock reservation for ready-to-ship items (30-min hold)
+      await reserveStockForOrder(
+        tx,
+        order.id,
+        quote.items.map((item) => ({
+          productId: item.productId,
+          variantId: item.variantId,
+          title: item.title,
+          quantity: item.quantity,
+          isMadeToOrder: item.isMadeToOrder,
+        }))
+      );
 
-          // Increment coupon used count
-          await prisma.coupon.update({
-            where: { id: coupon.id },
-            data: { usedCount: { increment: 1 } },
-          });
-        }
-      }
-    }
-
-    const shippingFeePaise = subtotalPaise >= 99900 || freeShipping ? 0 : 7900;
-    const finalTotalPaise = Math.max(0, subtotalPaise - discountPaise + shippingFeePaise);
-
-    // Customer upsert
-    let customer = await prisma.customer.findUnique({
-      where: { email: data.email.toLowerCase().trim() },
-    });
-
-    if (!customer) {
-      customer = await prisma.customer.create({
+      await tx.auditLog.create({
         data: {
-          email: data.email.toLowerCase().trim(),
-          fullName: data.fullName.trim(),
-          phone: data.phone.trim(),
-          totalOrders: 1,
-          totalSpendPaise: finalTotalPaise,
+          action: "CHECKOUT_ORDER_RESERVED",
+          entityType: "ORDER",
+          entityId: order.id,
+          details: `Order #${order.orderNumber} reserved for ${quote.totalPaise} INR paise awaiting Razorpay capture.`,
         },
       });
-    } else {
-      customer = await prisma.customer.update({
-        where: { id: customer.id },
-        data: {
-          fullName: data.fullName.trim(),
-          phone: data.phone.trim(),
-          totalOrders: { increment: 1 },
-          totalSpendPaise: { increment: finalTotalPaise },
-        },
+
+      createdOrderId = order.id;
+      createdOrderNumber = order.orderNumber;
+      createdTrackingToken = order.trackingToken;
+      createdTotalPaise = order.totalPaise;
+    });
+
+    // 3. Create Razorpay Order on the server; if Razorpay fails, immediately release reservation!
+    try {
+      const rzpOrder = await createRazorpayOrder({
+        orderId: createdOrderId,
+        orderNumber: createdOrderNumber,
+        amountPaise: createdTotalPaise,
+        currency: "INR",
       });
+
+      await prisma.$transaction(async (tx) => {
+        await tx.order.update({
+          where: { id: createdOrderId },
+          data: { razorpayOrderId: rzpOrder.providerOrderId },
+        });
+        await tx.payment.create({
+          data: {
+            orderId: createdOrderId,
+            amountPaise: createdTotalPaise,
+            currency: "INR",
+            provider: "RAZORPAY",
+            method: "RAZORPAY_CHECKOUT",
+            status: "PENDING",
+            providerOrderId: rzpOrder.providerOrderId,
+            transactionRef: rzpOrder.providerOrderId,
+          },
+        });
+      });
+
+      return NextResponse.json({
+        success: true,
+        orderId: createdOrderId,
+        orderNumber: createdOrderNumber,
+        trackingToken: createdTrackingToken,
+        amountPaise: createdTotalPaise,
+        currency: "INR",
+        razorpayOrderId: rzpOrder.providerOrderId,
+        razorpayKeyId: gatewayConfig.keyId,
+        mode: gatewayConfig.mode,
+        estimatedProductionDays: quoteSummary!.estimatedProductionDays,
+        estimatedTransitDays: pinCheck.estimatedTransitDays,
+      });
+    } catch (gatewayErr: any) {
+      // Gateway failure: immediately release held stock & fail order cleanly
+      await prisma.$transaction(async (tx) => {
+        await releaseReservationsForOrder(tx, createdOrderId);
+        await tx.order.update({
+          where: { id: createdOrderId },
+          data: {
+            status: "CANCELLED",
+            paymentStatus: "FAILED",
+            shippingStatus: "CANCELLED",
+            cancellationReason: gatewayErr?.message || "Razorpay order creation failed",
+          },
+        });
+      });
+
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            gatewayErr instanceof PaymentNotConfiguredError
+              ? gatewayErr.message
+              : `Payment gateway error: ${gatewayErr?.message || "Unable to initiate payment"}`,
+        },
+        { status: gatewayErr instanceof PaymentNotConfiguredError ? 503 : 502 }
+      );
     }
-
-    // Address creation
-    const address = await prisma.address.create({
-      data: {
-        customerId: customer.id,
-        fullName: data.fullName.trim(),
-        phone: data.phone.trim(),
-        streetAddress: data.streetAddress.trim(),
-        landmark: data.landmark?.trim() || null,
-        city: data.city.trim(),
-        state: data.state.trim(),
-        postalCode: data.postalCode.trim(),
-        country: "India",
-      },
-    });
-
-    // Generate unique order number (e.g. PNP-2026-1042)
-    const count = await prisma.order.count();
-    const orderNumber = `PNP-2026-${1000 + count + 1}`;
-
-    // Create Order with OrderItems in transaction
-    const order = await prisma.order.create({
-      data: {
-        orderNumber,
-        customerId: customer.id,
-        customerEmail: customer.email,
-        customerName: customer.fullName,
-        customerPhone: data.phone.trim(),
-        addressId: address.id,
-        subtotalPaise,
-        discountPaise,
-        shippingFeePaise,
-        totalPaise: finalTotalPaise,
-        couponCode: data.couponCode?.trim().toUpperCase() || null,
-        giftMessage: data.giftMessage?.trim() || null,
-        status: "PENDING",
-        paymentStatus: "UNPAID",
-        shippingStatus: "ORDER_RECEIVED",
-        items: {
-          create: orderItemsData,
-        },
-      },
-      include: {
-        items: true,
-        shippingAddress: true,
-      },
-    });
-
-    // Create initial shipment record with tracking
-    await shippingProvider.createShipment({
-      orderId: order.id,
-      orderNumber: order.orderNumber,
-      customerName: customer.fullName,
-      phone: customer.phone || data.phone,
-      address: {
-        street: address.streetAddress,
-        city: address.city,
-        state: address.state,
-        postalCode: address.postalCode,
-      },
-    });
-
-    // Send local order confirmation email
-    await sendLocalEmail("ORDER_CONFIRMATION", {
-      recipient: customer.email,
-      recipientName: customer.fullName,
-      orderNumber: order.orderNumber,
-      orderId: order.id,
-      subtotalPaise: order.subtotalPaise,
-      discountPaise: order.discountPaise,
-      shippingFeePaise: order.shippingFeePaise,
-      totalPaise: order.totalPaise,
-      items: orderItemsData,
-    });
-
-    // Audit log
-    await prisma.auditLog.create({
-      data: {
-        action: "ORDER_CREATED",
-        entityType: "ORDER",
-        entityId: order.id,
-        details: `Order #${order.orderNumber} created for ${customer.fullName} with total ${finalTotalPaise} paise.`,
-      },
-    });
-
-    return NextResponse.json({
-      success: true,
-      orderId: order.id,
-      orderNumber: order.orderNumber,
-      totalPaise: order.totalPaise,
-      trackingToken: order.trackingToken,
-    });
   } catch (err: any) {
-    console.error("Order creation error:", err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    if (err instanceof OutOfStockError) {
+      return NextResponse.json({ success: false, error: err.message }, { status: 409 });
+    }
+    if (err instanceof QuoteValidationError) {
+      return NextResponse.json({ success: false, error: err.message }, { status: err.statusCode });
+    }
+    console.error("Create checkout order error:", err);
+    return NextResponse.json(
+      { success: false, error: "Could not create checkout order. Please try again." },
+      { status: 500 }
+    );
   }
 }
-

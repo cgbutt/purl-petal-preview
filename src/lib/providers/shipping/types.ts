@@ -1,44 +1,41 @@
 export type ShippingStatus =
-  | "ORDER_RECEIVED"
-  | "PROCESSING"
+  | "AWAITING_PAYMENT"
+  | "PREPARING"
   | "PACKED"
   | "SHIPPED"
   | "OUT_FOR_DELIVERY"
-  | "DELIVERED";
+  | "DELIVERED"
+  | "CANCELLED";
 
 export interface PincodeValidationResult {
   valid: boolean;
   city?: string;
   state?: string;
-  estimatedDays: number;
+  estimatedTransitDays: number;
+  courierRecommended?: string;
+  source: "SHIPROCKET" | "ESTIMATOR";
   message?: string;
 }
 
-export interface CreateShipmentInput {
+export interface ManualShipmentInput {
   orderId: string;
-  orderNumber: string;
-  customerName: string;
-  phone: string;
-  address: {
-    street: string;
-    city: string;
-    state: string;
-    postalCode: string;
-  };
+  courierName: string;
+  trackingNumber: string;
+  trackingUrl?: string;
+  estimatedDeliveryDays?: number;
+  notes?: string;
+  markShipped?: boolean;
 }
 
-export interface ShipmentResult {
+export interface ShipmentRecordResult {
   shipmentId: string;
+  provider: string;
   trackingNumber: string;
   carrier: string;
-  status: ShippingStatus;
+  trackingUrl: string | null;
+  status: string;
   estimatedDeliveryDays: number;
+  shiprocketOrderId?: string | null;
+  shiprocketShipmentId?: string | null;
+  alreadyExisted?: boolean;
 }
-
-export interface ShippingProvider {
-  name: string;
-  validatePincode(pincode: string): Promise<PincodeValidationResult>;
-  createShipment(input: CreateShipmentInput): Promise<ShipmentResult>;
-  updateStatus(shipmentId: string, status: ShippingStatus): Promise<ShipmentResult>;
-}
-

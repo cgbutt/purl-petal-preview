@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/admin-auth";
+import { releaseExpiredReservations } from "@/lib/inventory";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const unauth = await requireAdminApi(req);
+  if (unauth) return unauth;
+
   try {
+    await prisma.$transaction(async (tx) => {
+      await releaseExpiredReservations(tx);
+    });
+
     const products = await prisma.product.findMany({
       where: { isArchived: false },
       include: {
@@ -27,49 +37,57 @@ export async function GET() {
   }
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { productId, variantId, deltaQuantity, reason = "MANUAL_RESTOCK" } = body;
+const adjustSchema = z.object({
+  productId: z.string().min(1),
+  variantId: z.string().nullable().optional(),
+  deltaQuantity: z.number().int().refine((n) => n !== 0 && Math.abs(n) <= 5000, {
+    message: "Delta quantity must be non-zero.",
+  }),
+  reason: z.string().trim().max(80).default("MANUAL_RESTOCK"),
+});
 
-    const delta = Number(deltaQuantity);
-    if (!productId || isNaN(delta) || delta === 0) {
+export async function POST(req: NextRequest) {
+  const unauth = await requireAdminApi(req);
+  if (unauth) return unauth;
+
+  try {
+    const raw = await req.json();
+    const parsed = adjustSchema.safeParse({
+      ...raw,
+      deltaQuantity: Number(raw?.deltaQuantity),
+    });
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Valid productId and delta quantity are required." },
+        { success: false, error: "Valid productId and non-zero integer deltaQuantity are required." },
         { status: 400 }
       );
     }
 
+    const { productId, variantId, deltaQuantity: delta, reason } = parsed.data;
+
     await prisma.$transaction(async (tx) => {
-      // Update overall inventory
-      const inv = await tx.inventory.findUnique({
-        where: { productId },
-      });
+      const inv = await tx.inventory.findUnique({ where: { productId } });
       if (inv) {
         await tx.inventory.update({
           where: { productId },
           data: {
-            stockQuantity: Math.max(0, inv.stockQuantity + delta),
+            stockQuantity: Math.max(inv.reservedQuantity, inv.stockQuantity + delta),
           },
         });
       }
 
-      // If variant specified, update variant stock
       if (variantId) {
-        const v = await tx.productVariant.findUnique({
-          where: { id: variantId },
-        });
+        const v = await tx.productVariant.findUnique({ where: { id: variantId } });
         if (v) {
           await tx.productVariant.update({
             where: { id: variantId },
             data: {
-              stock: Math.max(0, v.stock + delta),
+              stock: Math.max(v.reservedStock, v.stock + delta),
             },
           });
         }
       }
 
-      // Record movement log
       await tx.inventoryMovement.create({
         data: {
           productId,
@@ -78,11 +96,23 @@ export async function POST(req: NextRequest) {
           reason,
         },
       });
+
+      await tx.auditLog.create({
+        data: {
+          action: "INVENTORY_ADJUSTED",
+          entityType: "PRODUCT",
+          entityId: productId,
+          details: `Stock adjusted by ${delta} (variant=${variantId || "all"}) reason=${reason}`,
+          performedBy: "admin",
+        },
+      });
     });
 
-    return NextResponse.json({ success: true, message: `Inventory adjusted by ${delta > 0 ? `+${delta}` : delta}.` });
+    return NextResponse.json({
+      success: true,
+      message: `Inventory adjusted by ${delta > 0 ? `+${delta}` : delta}.`,
+    });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
-

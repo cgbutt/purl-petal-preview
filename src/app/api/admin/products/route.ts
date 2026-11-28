@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/admin-auth";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const unauth = await requireAdminApi(req);
+  if (unauth) return unauth;
+
   try {
     const products = await prisma.product.findMany({
       orderBy: { createdAt: "desc" },
@@ -18,9 +23,34 @@ export async function GET() {
   }
 }
 
+const createProductSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  categoryId: z.string().min(1),
+  priceRupees: z.coerce.number().positive(),
+  description: z.string().trim().optional(),
+  shortDescription: z.string().trim().optional(),
+  isBestseller: z.boolean().optional(),
+  isNew: z.boolean().optional(),
+  isMadeToOrder: z.boolean().optional(),
+  productionDays: z.coerce.number().int().min(1).max(30).optional(),
+  imageUrl: z.string().trim().optional(),
+  initialStock: z.coerce.number().int().min(0).max(10000).optional(),
+});
+
 export async function POST(req: NextRequest) {
+  const unauth = await requireAdminApi(req);
+  if (unauth) return unauth;
+
   try {
-    const body = await req.json();
+    const raw = await req.json();
+    const parsed = createProductSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: "Title, category, and positive price are required." },
+        { status: 400 }
+      );
+    }
+
     const {
       title,
       categoryId,
@@ -33,14 +63,7 @@ export async function POST(req: NextRequest) {
       productionDays = 2,
       imageUrl = "/products/forever-rose-bouquet.svg",
       initialStock = 15,
-    } = body;
-
-    if (!title || !categoryId || !priceRupees) {
-      return NextResponse.json(
-        { success: false, error: "Title, category, and price are required." },
-        { status: 400 }
-      );
-    }
+    } = parsed.data;
 
     const slug = title
       .toLowerCase()
@@ -49,7 +72,7 @@ export async function POST(req: NextRequest) {
       .replace(/[\s_-]+/g, "-")
       .replace(/^-+|-+$/g, "");
 
-    const pricePaise = Math.round(Number(priceRupees) * 100);
+    const pricePaise = Math.round(priceRupees * 100);
 
     const product = await prisma.product.create({
       data: {
@@ -59,10 +82,10 @@ export async function POST(req: NextRequest) {
         pricePaise,
         description: description || "Hand-crocheted botanical piece.",
         shortDescription: shortDescription || "Artisanal yarn creation.",
-        isBestseller: Boolean(isBestseller),
-        isNew: Boolean(isNew),
-        isMadeToOrder: Boolean(isMadeToOrder),
-        productionDays: Number(productionDays) || 2,
+        isBestseller,
+        isNew,
+        isMadeToOrder,
+        productionDays,
         images: {
           create: [
             {
@@ -79,13 +102,13 @@ export async function POST(req: NextRequest) {
               type: "Edition",
               value: "#B51F2A",
               sku: `ART-${Date.now().toString().slice(-6)}`,
-              stock: Number(initialStock) || 15,
+              stock: initialStock,
             },
           ],
         },
         inventory: {
           create: {
-            stockQuantity: Number(initialStock) || 15,
+            stockQuantity: initialStock,
           },
         },
       },
@@ -112,20 +135,46 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function PATCH(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { id, pricePaise, isArchived, isBestseller, isNew } = body;
+const patchProductSchema = z.object({
+  id: z.string().min(1),
+  pricePaise: z.number().int().positive().optional(),
+  isArchived: z.boolean().optional(),
+  isBestseller: z.boolean().optional(),
+  isNew: z.boolean().optional(),
+  isMadeToOrder: z.boolean().optional(),
+  productionDays: z.number().int().min(1).max(30).optional(),
+});
 
-    const data: any = {};
-    if (pricePaise !== undefined) data.pricePaise = pricePaise;
-    if (isArchived !== undefined) data.isArchived = isArchived;
-    if (isBestseller !== undefined) data.isBestseller = isBestseller;
-    if (isNew !== undefined) data.isNew = isNew;
+export async function PATCH(req: NextRequest) {
+  const unauth = await requireAdminApi(req);
+  if (unauth) return unauth;
+
+  try {
+    const raw = await req.json();
+    const parsed = patchProductSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ success: false, error: "Invalid update payload." }, { status: 400 });
+    }
+
+    const { id, ...fields } = parsed.data;
+    const data: Record<string, any> = {};
+    for (const [k, v] of Object.entries(fields)) {
+      if (v !== undefined) data[k] = v;
+    }
 
     const updated = await prisma.product.update({
       where: { id },
       data,
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        action: "PRODUCT_UPDATED",
+        entityType: "PRODUCT",
+        entityId: id,
+        details: JSON.stringify(data),
+        performedBy: "admin",
+      },
     });
 
     return NextResponse.json({ success: true, product: updated });
@@ -133,4 +182,3 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
-

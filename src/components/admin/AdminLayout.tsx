@@ -40,17 +40,16 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     { label: "Inventory", href: "/admin/inventory", icon: Boxes },
     { label: "Coupons", href: "/admin/coupons", icon: Tag },
     { label: "Shipping", href: "/admin/shipping", icon: Truck },
-    { label: "Email Preview", href: "/admin/emails", icon: Mail },
+    { label: "Email Logs", href: "/admin/emails", icon: Mail },
     { label: "Settings", href: "/admin/settings", icon: Settings },
   ];
 
   return (
     <div className="min-h-screen bg-cream flex flex-col font-sans">
-      {/* Top Banner */}
       <div className="bg-charcoal text-cream text-[11px] px-4 sm:px-6 py-2 flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Local Admin Session Active &bull; Database: SQLite (dev.db)</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+          <span>Authenticated Seller Session</span>
         </div>
         <div className="flex items-center space-x-4">
           <Link
@@ -58,7 +57,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             target="_blank"
             className="flex items-center space-x-1 text-cream/80 hover:text-cream transition-colors"
           >
-            <span>View Live Boutique</span>
+            <span>View Storefront</span>
             <ExternalLink className="w-3 h-3" />
           </Link>
           <button
@@ -73,12 +72,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       </div>
 
       <div className="flex-1 flex flex-col md:flex-row">
-        {/* Left Sidebar */}
         <aside className="w-full md:w-64 bg-white border-r border-brand-border p-6 flex flex-col justify-between shrink-0">
           <div className="space-y-6">
             <div>
-              <Link href="/admin" className="font-serif text-2xl text-charcoal lowercase tracking-tight block">
-                purl &amp; petal
+              <Link href="/admin" className="font-serif text-2xl text-[#8B1E36] tracking-tight block">
+                Purl &amp; Petal
               </Link>
               <span className="text-[10px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium block mt-0.5">
                 Admin Console
@@ -108,17 +106,15 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           </div>
 
           <div className="pt-6 border-t border-brand-border text-[11px] text-charcoal-light space-y-1">
-            <p className="font-medium text-charcoal">₹0 Infrastructure Mode</p>
-            <p>Mock Payments: Enabled</p>
-            <p>Mock Shipping: Enabled</p>
-            <p>Local Emails: Enabled</p>
+            <Link href="/admin/settings" className="font-medium text-charcoal hover:text-brand-red block">
+              Integration Status &rarr;
+            </Link>
+            <p>Razorpay &bull; Shipping &bull; Email</p>
           </div>
         </aside>
 
-        {/* Main Content Pane */}
         <main className="flex-1 p-6 sm:p-10 overflow-y-auto">{children}</main>
       </div>
     </div>
   );
 }
-

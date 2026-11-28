@@ -1,0 +1,4 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "node scripts/prepare-db.cjs && npx prisma db push --skip-generate && npx prisma generate && npm run build"
+}

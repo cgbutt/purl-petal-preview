@@ -11,6 +11,8 @@ export interface CartItem {
   image: string;
   quantity: number;
   maxStock: number;
+  isMadeToOrder?: boolean;
+  productionDays?: number;
   giftMessage?: string | null;
 }
 

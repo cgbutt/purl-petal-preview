@@ -351,24 +351,31 @@ async function main() {
   // 4. Store Settings
   await prisma.storeSetting.createMany({
     data: [
-      { key: "store_name", value: "purl & petal", description: "Boutique brand name" },
-      { key: "standard_shipping_fee_paise", value: "7900", description: "Standard mock shipping rate in paise (₹79)" },
+      { key: "store_name", value: "Purl & Petal", description: "Boutique brand name" },
+      { key: "standard_shipping_fee_paise", value: "7900", description: "Standard shipping rate in paise (₹79)" },
       { key: "free_shipping_threshold_paise", value: "99900", description: "Free shipping threshold in paise (₹999)" },
-      { key: "brand_red_hex", value: "#B51F2A", description: "Primary red accent color" },
+      { key: "brand_red_hex", value: "#8B1E36", description: "Primary cranberry accent color" },
       { key: "support_email", value: "concierge@purlandpetal.com", description: "Customer care email" },
+      ...(process.env.SELLER_NOTIFICATION_EMAIL
+        ? [{ key: "seller_notification_email", value: process.env.SELLER_NOTIFICATION_EMAIL, description: "Seller order notification inbox" }]
+        : []),
     ],
   });
 
-  // 5. Default Admin User
-  // Password hash for: admin_purl_petal_2026
-  await prisma.adminUser.create({
-    data: {
-      email: "admin@purlandpetal.com",
-      name: "Boutique Curator",
-      passwordHash: "admin_purl_petal_2026",
-      role: "SUPER_ADMIN",
-    },
-  });
+  // 5. Optional Seed Admin User (only when ADMIN_SEED_PASSWORD is explicitly provided in env)
+  if (process.env.ADMIN_SEED_PASSWORD) {
+    const crypto = await import("crypto");
+    const salt = crypto.randomBytes(16).toString("hex");
+    const derived = crypto.scryptSync(process.env.ADMIN_SEED_PASSWORD, salt, 64).toString("hex");
+    await prisma.adminUser.create({
+      data: {
+        email: process.env.ADMIN_SEED_EMAIL || "owner@purlandpetal.com",
+        name: "Boutique Curator",
+        passwordHash: `${salt}:${derived}`,
+        role: "SUPER_ADMIN",
+      },
+    });
+  }
 
   // 6. Audit Log
   await prisma.auditLog.create({

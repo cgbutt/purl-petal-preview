@@ -8,40 +8,40 @@ generator client {
 }
 
 model Category {
-  id          String    @id @default(cuid())
-  name        String    @unique
-  slug        String    @unique
-  description String?
-  displayOrder Int      @default(0)
-  products    Product[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id           String    @id @default(cuid())
+  name         String    @unique
+  slug         String    @unique
+  description  String?
+  displayOrder Int       @default(0)
+  products     Product[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
 
 model Product {
-  id                  String             @id @default(cuid())
+  id                  String              @id @default(cuid())
   title               String
-  slug                String             @unique
+  slug                String              @unique
   description         String
   shortDescription    String?
   pricePaise          Int
   compareAtPricePaise Int?
   categoryId          String
-  category            Category           @relation(fields: [categoryId], references: [id])
-  isBestseller        Boolean            @default(false)
-  isNew               Boolean            @default(false)
-  isMadeToOrder       Boolean            @default(false)
-  productionDays      Int                @default(2)
-  isArchived          Boolean            @default(false)
-  materials           String             @default("100% Mercerized Combed Cotton Yarn, Hypoallergenic Polyfill")
-  careInstructions    String             @default("Spot clean with cool water and mild wool wash. Lay flat in shade to dry. Do not machine wash or tumble dry.")
+  category            Category            @relation(fields: [categoryId], references: [id])
+  isBestseller        Boolean             @default(false)
+  isNew               Boolean             @default(false)
+  isMadeToOrder       Boolean             @default(false)
+  productionDays      Int                 @default(2)
+  isArchived          Boolean             @default(false)
+  materials           String              @default("100% Mercerized Combed Cotton Yarn, Hypoallergenic Polyfill")
+  careInstructions    String              @default("Spot clean with cool water and mild wool wash. Lay flat in shade to dry. Do not machine wash or tumble dry.")
   images              ProductImage[]
   variants            ProductVariant[]
   inventory           Inventory?
   orderItems          OrderItem[]
   movements           InventoryMovement[]
-  createdAt           DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
 }
 
 model ProductImage {
@@ -56,30 +56,31 @@ model ProductImage {
 }
 
 model ProductVariant {
-  id                  String              @id @default(cuid())
-  productId           String
-  product             Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
-  name                String              // e.g. "Crimson Red", "Pastel Blush", "Standard"
-  type                String              @default("Colour") // Colour, Size, Bundle
-  value               String              // e.g. "#B51F2A" or "Blush"
-  priceAdjustmentPaise Int                @default(0)
-  sku                 String              @unique
-  stock               Int                 @default(10)
-  isAvailable         Boolean             @default(true)
-  orderItems          OrderItem[]
-  movements           InventoryMovement[]
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
+  id                   String              @id @default(cuid())
+  productId            String
+  product              Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name                 String              // e.g. "Crimson Red", "Pastel Blush", "Standard"
+  type                 String              @default("Colour") // Colour, Size, Bundle
+  value                String              // e.g. "#B51F2A" or "Blush"
+  priceAdjustmentPaise Int                 @default(0)
+  sku                  String              @unique
+  stock                Int                 @default(10)
+  reservedStock        Int                 @default(0)
+  isAvailable          Boolean             @default(true)
+  orderItems           OrderItem[]
+  movements            InventoryMovement[]
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
 }
 
 model Inventory {
-  id                 String   @id @default(cuid())
-  productId          String   @unique
-  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  stockQuantity      Int      @default(20)
-  reservedQuantity   Int      @default(0)
-  lowStockThreshold  Int      @default(5)
-  updatedAt          DateTime @updatedAt
+  id                String   @id @default(cuid())
+  productId         String   @unique
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  stockQuantity     Int      @default(20)
+  reservedQuantity  Int      @default(0)
+  lowStockThreshold Int      @default(5)
+  updatedAt         DateTime @updatedAt
 }
 
 model InventoryMovement {
@@ -88,10 +89,27 @@ model InventoryMovement {
   product        Product         @relation(fields: [productId], references: [id])
   variantId      String?
   variant        ProductVariant? @relation(fields: [variantId], references: [id])
-  changeQuantity Int             // positive for restock, negative for sale
-  reason         String          // e.g. "ORDER_PLACED", "RESTOCK", "DAMAGE", "REFUND"
+  changeQuantity Int             // positive for restock/restore, negative for sale
+  reason         String          // e.g. "ORDER_PAID", "MANUAL_RESTOCK", "ORDER_CANCELLED_RESTORE", "REFUND_RESTORE"
   referenceId    String?         // e.g. orderId
   createdAt      DateTime        @default(now())
+}
+
+model StockReservation {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String
+  variantId  String?
+  variantKey String   @default("NONE")
+  quantity   Int
+  status     String   @default("ACTIVE") // ACTIVE, CONSUMED, RELEASED, EXPIRED, RESTORED
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([orderId, productId, variantKey])
+  @@index([status, expiresAt])
 }
 
 model Customer {
@@ -124,72 +142,96 @@ model Address {
 }
 
 model Order {
-  id              String      @id @default(cuid())
-  orderNumber     String      @unique
-  customerId      String?
-  customer        Customer?   @relation(fields: [customerId], references: [id])
-  customerEmail   String
-  customerName    String
-  customerPhone   String
-  addressId       String?
-  shippingAddress Address?    @relation(fields: [addressId], references: [id])
-  subtotalPaise   Int
-  discountPaise   Int         @default(0)
-  shippingFeePaise Int        @default(0)
-  totalPaise      Int
-  status          String      @default("PENDING") // PENDING, CONFIRMED, PROCESSING, SHIPPED, DELIVERED, CANCELLED, REFUNDED
-  paymentStatus   String      @default("UNPAID") // UNPAID, PAID, FAILED, REFUNDED
-  shippingStatus  String      @default("ORDER_RECEIVED") // ORDER_RECEIVED, PROCESSING, PACKED, SHIPPED, OUT_FOR_DELIVERY, DELIVERED
-  couponCode      String?
-  giftMessage     String?
-  trackingToken   String      @unique @default(cuid())
-  items           OrderItem[]
-  payments        Payment[]
-  shipments       Shipment[]
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  id                       String             @id @default(cuid())
+  orderNumber              String             @unique
+  customerId               String?
+  customer                 Customer?          @relation(fields: [customerId], references: [id])
+  customerEmail            String
+  customerName             String
+  customerPhone            String
+  addressId                String?
+  shippingAddress          Address?           @relation(fields: [addressId], references: [id])
+  currency                 String             @default("INR")
+  subtotalPaise            Int
+  discountPaise            Int                @default(0)
+  shippingFeePaise         Int                @default(0)
+  totalPaise               Int
+  estimatedProductionDays  Int                @default(0)
+  estimatedTransitDays     Int                @default(4)
+  status                   String             @default("PENDING_PAYMENT") // PENDING_PAYMENT, CONFIRMED, PROCESSING, SHIPPED, DELIVERED, CANCELLED, REFUNDED, NEEDS_ATTENTION
+  paymentStatus            String             @default("PENDING") // PENDING, AUTHORIZED, PAID, FAILED, CANCELLED, REFUND_PENDING, REFUNDED
+  shippingStatus           String             @default("AWAITING_PAYMENT") // AWAITING_PAYMENT, PREPARING, PACKED, SHIPPED, OUT_FOR_DELIVERY, DELIVERED, CANCELLED
+  razorpayOrderId          String?            @unique
+  couponCode               String?
+  couponRedemptionRecorded Boolean            @default(false)
+  customerStatsRecorded    Boolean            @default(false)
+  giftMessage              String?
+  trackingToken            String             @unique @default(cuid())
+  confirmedAt              DateTime?
+  cancelledAt              DateTime?
+  cancellationReason       String?
+  items                    OrderItem[]
+  payments                 Payment[]
+  shipments                Shipment[]
+  reservations             StockReservation[]
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
 }
 
 model OrderItem {
-  id           String          @id @default(cuid())
-  orderId      String
-  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId    String
-  product      Product         @relation(fields: [productId], references: [id])
-  variantId    String?
-  variant      ProductVariant? @relation(fields: [variantId], references: [id])
-  title        String
-  variantName  String?
-  pricePaise   Int
-  quantity     Int
-  totalPaise   Int
-  image        String
+  id            String          @id @default(cuid())
+  orderId       String
+  order         Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product         @relation(fields: [productId], references: [id])
+  variantId     String?
+  variant       ProductVariant? @relation(fields: [variantId], references: [id])
+  title         String
+  variantName   String?
+  isMadeToOrder Boolean         @default(false)
+  productionDays Int            @default(0)
+  pricePaise    Int
+  quantity      Int
+  totalPaise    Int
+  image         String
 }
 
 model Payment {
-  id             String    @id @default(cuid())
-  orderId        String
-  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  amountPaise    Int
-  provider       String    @default("MOCK") // MOCK, RAZORPAY_TEST
-  method         String    // UPI, CREDIT_CARD, DEBIT_CARD, COD
-  status         String    @default("PENDING") // PENDING, SUCCESS, FAILED, CANCELLED
-  transactionRef String?   @unique
-  metadataJson   String?
-  refunds        Refund[]
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  orderId           String
+  order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amountPaise       Int
+  currency          String    @default("INR")
+  provider          String    @default("RAZORPAY") // RAZORPAY
+  method            String    // UPI, CARD, NETBANKING, WALLET, RAZORPAY_CHECKOUT
+  status            String    @default("PENDING") // PENDING, AUTHORIZED, CAPTURED, SUCCESS, FAILED, CANCELLED, REFUND_PENDING, REFUNDED
+  transactionRef    String?   @unique
+  providerOrderId   String?
+  providerPaymentId String?   @unique
+  failureReason     String?
+  capturedAt        DateTime?
+  webhookEventId    String?
+  metadataJson      String?
+  refunds           Refund[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 }
 
 model Refund {
-  id          String   @id @default(cuid())
-  paymentId   String
-  payment     Payment  @relation(fields: [paymentId], references: [id])
-  orderId     String
-  amountPaise Int
-  reason      String
-  status      String   @default("COMPLETED") // COMPLETED, PENDING
-  createdAt   DateTime @default(now())
+  id               String   @id @default(cuid())
+  paymentId        String
+  payment          Payment  @relation(fields: [paymentId], references: [id])
+  orderId          String
+  providerRefundId String?  @unique
+  amountPaise      Int
+  currency         String   @default("INR")
+  reason           String
+  status           String   @default("PENDING") // PENDING, PROCESSED, FAILED
+  speedProcessed   String?
+  failureReason    String?
+  metadataJson     String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @default(now()) @updatedAt
 }
 
 model Coupon {
@@ -209,12 +251,18 @@ model Coupon {
 
 model Shipment {
   id                    String    @id @default(cuid())
-  orderId               String
+  orderId               String    @unique
   order                 Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  provider              String    @default("MOCK") // MOCK, SHIPROCKET_TEST
+  provider              String    @default("MANUAL") // MANUAL, SHIPROCKET
   trackingNumber        String    @unique
-  carrier               String    @default("Purl Express Logistics")
-  status                String    @default("ORDER_RECEIVED")
+  carrier               String
+  trackingUrl           String?
+  shiprocketOrderId     String?
+  shiprocketShipmentId  String?
+  awbCode               String?
+  labelUrl              String?
+  idempotencyKey        String?   @unique
+  status                String    @default("SHIPPED")
   estimatedDeliveryDays Int       @default(4)
   dispatchedAt          DateTime?
   deliveredAt           DateTime?
@@ -242,7 +290,7 @@ model AdminUser {
 
 model AuditLog {
   id          String   @id @default(cuid())
-  action      String   // e.g. "PRODUCT_CREATED", "ORDER_STATUS_CHANGED", "REFUND_SIMULATED"
+  action      String
   entityType  String
   entityId    String
   details     String?
@@ -251,12 +299,39 @@ model AuditLog {
 }
 
 model LocalEmail {
-  id          String   @id @default(cuid())
-  recipient   String
-  subject     String
-  template    String   // ORDER_CONFIRMATION, PAYMENT_CONFIRMATION, SHIPPING_UPDATE, etc.
-  htmlContent String
-  orderId     String?
-  sentAt      DateTime @default(now())
+  id                String    @id @default(cuid())
+  recipient         String
+  recipientRole     String    @default("CUSTOMER") // CUSTOMER, SELLER
+  subject           String
+  template          String
+  htmlContent       String
+  orderId           String?
+  status            String    @default("PENDING") // PENDING, SENT, FAILED, LOCAL_SANDBOX
+  provider          String    @default("local") // resend, smtp, local
+  providerMessageId String?
+  attempts          Int       @default(0)
+  maxAttempts       Int       @default(3)
+  lastError         String?
+  nextRetryAt       DateTime?
+  sentAt            DateTime  @default(now())
+  updatedAt         DateTime  @default(now()) @updatedAt
 }
 
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String   // RAZORPAY, SHIPROCKET
+  eventId     String   @unique
+  eventType   String
+  payloadHash String
+  status      String   @default("PROCESSED") // PROCESSED, IGNORED, FAILED
+  error       String?
+  createdAt   DateTime @default(now())
+}
+
+model LoginRateLimit {
+  key         String    @id
+  attempts    Int       @default(0)
+  windowStart DateTime  @default(now())
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}

@@ -1,13 +1,24 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/admin-auth";
 
-export async function GET() {
+function safeCsvCell(value: string | number | null | undefined): string {
+  const str = String(value ?? "");
+  const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
+export async function GET(req: NextRequest) {
+  const unauth = await requireAdminApi(req);
+  if (unauth) return unauth;
+
   try {
     const orders = await prisma.order.findMany({
       orderBy: { createdAt: "desc" },
       include: {
         shippingAddress: true,
         items: true,
+        shipments: true,
       },
     });
 
@@ -23,7 +34,8 @@ export async function GET() {
       "Order Status",
       "Payment Status",
       "Shipping Status",
-      "Tracking Token",
+      "Courier",
+      "Tracking Number",
       "Destination City",
       "Destination State",
       "PIN Code",
@@ -31,23 +43,25 @@ export async function GET() {
     ];
 
     const rows = orders.map((o) => {
+      const shipment = o.shipments[0];
       return [
-        `"${o.orderNumber}"`,
-        `"${o.customerName.replace(/"/g, '""')}"`,
-        `"${o.customerEmail}"`,
-        `"${o.customerPhone}"`,
+        safeCsvCell(o.orderNumber),
+        safeCsvCell(o.customerName),
+        safeCsvCell(o.customerEmail),
+        safeCsvCell(o.customerPhone),
         (o.totalPaise / 100).toFixed(2),
         (o.subtotalPaise / 100).toFixed(2),
         (o.discountPaise / 100).toFixed(2),
         (o.shippingFeePaise / 100).toFixed(2),
-        `"${o.status}"`,
-        `"${o.paymentStatus}"`,
-        `"${o.shippingStatus}"`,
-        `"${o.trackingToken}"`,
-        `"${(o.shippingAddress?.city || "").replace(/"/g, '""')}"`,
-        `"${(o.shippingAddress?.state || "").replace(/"/g, '""')}"`,
-        `"${o.shippingAddress?.postalCode || ""}"`,
-        `"${new Date(o.createdAt).toISOString()}"`,
+        safeCsvCell(o.status),
+        safeCsvCell(o.paymentStatus),
+        safeCsvCell(o.shippingStatus),
+        safeCsvCell(shipment?.carrier || ""),
+        safeCsvCell(shipment?.trackingNumber || ""),
+        safeCsvCell(o.shippingAddress?.city || ""),
+        safeCsvCell(o.shippingAddress?.state || ""),
+        safeCsvCell(o.shippingAddress?.postalCode || ""),
+        safeCsvCell(new Date(o.createdAt).toISOString()),
       ].join(",");
     });
 
@@ -66,4 +80,3 @@ export async function GET() {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
-
