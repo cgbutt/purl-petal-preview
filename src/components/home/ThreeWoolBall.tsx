@@ -173,7 +173,7 @@ export function ThreeWoolBall({ onCanvasReady }: ThreeWoolBallProps) {
       targetRotX = mouseY * 0.16;
       targetRotY = mouseX * 0.22;
       tiltGroup.rotation.x += (targetRotX - tiltGroup.rotation.x) * 0.05;
-      tiltGroup.rotation.y += (targetRotY - tiltGroup.rotation.y) * 0.05 + 0.001;
+      tiltGroup.rotation.y += (targetRotY - tiltGroup.rotation.y) * 0.05 + 0.0004;
 
       renderer.render(scene, camera);
     };

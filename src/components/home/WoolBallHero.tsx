@@ -75,25 +75,26 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
 
       const winding = { progress: 0 };
 
-      // Motion blur state variables
+      // Motion blur state variables — capped low so CSS blur doesn't tank GPU compositing
       let targetBlur = 0;
       let currentBlur = 0;
+      let lastAppliedBlur = -1; // Track last written value to skip redundant style writes
 
       // Scroll timeline: ball starts below headline, then visibly rises in front of the words
-      // with buttery smooth 0.5s scrub interpolation (eliminates discrete wheel stutter)
+      // with buttery smooth 0.6s scrub interpolation (eliminates discrete wheel stutter)
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: containerRef.current,
           start: "top top",
           end: () => "+=" + (ball.offsetHeight * 0.85 + 30),
-          scrub: 0.5, // Smooth physical scrub interpolation
+          scrub: 0.6, // Slightly longer scrub = smoother feel with less jitter
           invalidateOnRefresh: true,
           onRefresh: measureLayout,
           onUpdate: (self) => {
-            // Compute motion blur based on scroll velocity
+            // Reduced blur ceiling (1.2px max) — enough to feel cinematic, cheap to composite
             const velocity = Math.abs(self.getVelocity());
-            targetBlur = Math.min(velocity / 320, 5.0);
+            targetBlur = Math.min(velocity / 700, 1.2);
           },
         },
       });
@@ -138,16 +139,26 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
       // 5. Scroll cue hides promptly upon scrolling
       tl.to(scrollCueRef.current, { autoAlpha: 0, duration: 0.15 }, 0);
 
-      // Ticker for smooth organic motion blur fade-in and decay
+      // Ticker for smooth motion blur — only writes style when value meaningfully changes
+      // Skipping redundant writes is the #1 FPS fix: style.filter on a canvas forces compositing
       const tickerCallback = () => {
         if (!canvasContainer) return;
-        // Smooth lerp decay towards targetBlur
-        currentBlur += (targetBlur - currentBlur) * 0.18;
-        targetBlur *= 0.90; // Natural momentum dampening
 
-        if (currentBlur > 0.12) {
-          canvasContainer.style.filter = `blur(${currentBlur.toFixed(2)}px)`;
-        } else if (canvasContainer.style.filter !== "none") {
+        // Gentle lerp — lower factor = silkier ease-in/ease-out
+        currentBlur += (targetBlur - currentBlur) * 0.08;
+        // Fast natural decay so blur clears quickly when scroll stops
+        targetBlur *= 0.80;
+
+        // Round to 1 decimal to skip micro-updates that don't visually change anything
+        const rounded = Math.round(currentBlur * 10) / 10;
+
+        // Guard: skip the style write entirely if nothing changed — saves a compositing pass
+        if (Math.abs(rounded - lastAppliedBlur) < 0.05) return;
+        lastAppliedBlur = rounded;
+
+        if (rounded > 0.1) {
+          canvasContainer.style.filter = `blur(${rounded}px)`;
+        } else {
           canvasContainer.style.filter = "none";
         }
       };
@@ -231,8 +242,7 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
           {/* Interactive 3D WebGL Wool Ball with Motion Blur on Scroll */}
           <div
             ref={ballCanvasContainerRef}
-            className="relative z-10 w-full h-full flex items-center justify-center will-change-transform will-change-filter"
-            style={{ transition: "filter 0.05s linear" }}
+            className="relative z-10 w-full h-full flex items-center justify-center will-change-transform"
           >
             <ThreeWoolBall onCanvasReady={handleCanvasReady} />
           </div>
