@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { NEON_TX_OPTIONS, prisma } from "@/lib/prisma";
 import { estimateIndiaPincode } from "./pincode-estimator";
 import {
   checkShiprocketServiceability,
@@ -115,7 +115,7 @@ export async function createOrUpdateManualShipment(
     });
 
     return saved;
-  });
+  }, NEON_TX_OPTIONS);
 
   return {
     shipmentId: shipment.id,
@@ -219,7 +219,7 @@ export async function bookOrderWithShiprocket(orderId: string): Promise<Shipment
     });
 
     return shipment;
-  });
+  }, NEON_TX_OPTIONS);
 
   return {
     shipmentId: saved.id,

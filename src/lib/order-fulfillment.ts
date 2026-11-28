@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { prisma } from "@/lib/prisma";
+import { NEON_TX_OPTIONS, prisma } from "@/lib/prisma";
 import {
   consumeReservationsForOrder,
   releaseReservationsForOrder,
@@ -215,7 +215,7 @@ export async function finalizeCapturedPayment(params: {
         }`,
       },
     });
-  });
+  }, NEON_TX_OPTIONS);
 
   if (alreadyProcessed) {
     return {
@@ -382,7 +382,7 @@ export async function markPaymentFailedOrCancelled(params: {
         details: params.reason || `Payment marked ${params.outcome}`,
       },
     });
-  });
+  }, NEON_TX_OPTIONS);
 
   return { skipped: false, orderId: order.id };
 }
@@ -485,7 +485,7 @@ export async function cancelOrderAndRestoreStock(params: {
         performedBy: params.performedBy,
       },
     });
-  });
+  }, NEON_TX_OPTIONS);
 
   await sendTransactionalEmail("CANCELLATION", {
     recipient: order.customerEmail,
@@ -621,7 +621,7 @@ export async function initiateOrderRefund(params: {
     });
 
     return rec;
-  });
+  }, NEON_TX_OPTIONS);
 
   await sendTransactionalEmail("REFUND_CONFIRMATION", {
     recipient: order.customerEmail,
@@ -716,7 +716,7 @@ export async function applyRefundStatusUpdate(params: {
         details: `Refund ${params.providerRefundId} transitioned to ${normalized}`,
       },
     });
-  });
+  }, NEON_TX_OPTIONS);
 
   if (normalized === "PROCESSED") {
     await sendTransactionalEmail("REFUND_CONFIRMATION", {

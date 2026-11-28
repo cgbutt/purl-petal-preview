@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { NEON_TX_OPTIONS, prisma } from "@/lib/prisma";
 import { constantTimeCompare } from "@/lib/admin-auth";
 import { sendTransactionalEmail } from "@/lib/providers/email/email-service";
 
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
         details: `AWB ${awb} updated to ${mapped} (${currentStatus})`,
       },
     });
-  });
+  }, NEON_TX_OPTIONS);
 
   if (mapped === "DELIVERED") {
     await sendTransactionalEmail("DELIVERY_CONFIRMATION", {

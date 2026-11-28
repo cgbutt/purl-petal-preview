@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { NEON_TX_OPTIONS, prisma } from "@/lib/prisma";
 import { validatePincode } from "@/lib/providers/shipping";
 import {
   createRazorpayOrder,
@@ -74,30 +74,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Release expired reservations & reserve stock + create pending order atomically
+    // 2. Release expired reservations & compute authoritative quote BEFORE write tx
+    await prisma.$transaction(async (tx) => {
+      await releaseExpiredReservations(tx);
+    }, NEON_TX_OPTIONS);
+
+    const quote = await calculateCheckoutQuote({
+      items: data.items,
+      couponCode: data.couponCode,
+    });
+
+    if (data.couponCode && quote.couponError) {
+      throw new QuoteValidationError(quote.couponError, 400);
+    }
+
+    if (quote.totalPaise < 100) {
+      throw new QuoteValidationError("Minimum payable order amount is ₹1.", 400);
+    }
+
+    // 3. Reserve stock + create pending order atomically
     let createdOrderId = "";
     let createdOrderNumber = "";
     let createdTrackingToken = "";
     let createdTotalPaise = 0;
-    let quoteSummary: Awaited<ReturnType<typeof calculateCheckoutQuote>> | null = null;
 
     await prisma.$transaction(async (tx) => {
-      await releaseExpiredReservations(tx);
-
-      // Recompute authoritative totals from DB prices & validated coupon inside tx flow
-      const quote = await calculateCheckoutQuote({
-        items: data.items,
-        couponCode: data.couponCode,
-      });
-      quoteSummary = quote;
-
-      if (data.couponCode && quote.couponError) {
-        throw new QuoteValidationError(quote.couponError, 400);
-      }
-
-      if (quote.totalPaise < 100) {
-        throw new QuoteValidationError("Minimum payable order amount is ₹1.", 400);
-      }
 
       const emailLower = data.email.toLowerCase();
       const customer = await tx.customer.upsert({
@@ -194,9 +195,9 @@ export async function POST(req: NextRequest) {
       createdOrderNumber = order.orderNumber;
       createdTrackingToken = order.trackingToken;
       createdTotalPaise = order.totalPaise;
-    });
+    }, NEON_TX_OPTIONS);
 
-    // 3. Create Razorpay Order on the server; if Razorpay fails, immediately release reservation!
+    // 4. Create Razorpay Order on the server; if Razorpay fails, immediately release reservation!
     try {
       const rzpOrder = await createRazorpayOrder({
         orderId: createdOrderId,
@@ -222,7 +223,7 @@ export async function POST(req: NextRequest) {
             transactionRef: rzpOrder.providerOrderId,
           },
         });
-      });
+      }, NEON_TX_OPTIONS);
 
       return NextResponse.json({
         success: true,
@@ -234,7 +235,7 @@ export async function POST(req: NextRequest) {
         razorpayOrderId: rzpOrder.providerOrderId,
         razorpayKeyId: gatewayConfig.keyId,
         mode: gatewayConfig.mode,
-        estimatedProductionDays: quoteSummary!.estimatedProductionDays,
+        estimatedProductionDays: quote.estimatedProductionDays,
         estimatedTransitDays: pinCheck.estimatedTransitDays,
       });
     } catch (gatewayErr: any) {
@@ -250,7 +251,7 @@ export async function POST(req: NextRequest) {
             cancellationReason: gatewayErr?.message || "Razorpay order creation failed",
           },
         });
-      });
+      }, NEON_TX_OPTIONS);
 
       return NextResponse.json(
         {

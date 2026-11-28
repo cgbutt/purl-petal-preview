@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { NEON_TX_OPTIONS, prisma } from "@/lib/prisma";
 import { releaseExpiredReservations } from "@/lib/inventory";
 import { calculateCheckoutQuote, QuoteValidationError } from "@/lib/checkout-pricing";
 
@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     // Release expired holds first so accurate live availability is returned
     await prisma.$transaction(async (tx) => {
       await releaseExpiredReservations(tx);
-    });
+    }, NEON_TX_OPTIONS);
 
     const quote = await calculateCheckoutQuote({ items, couponCode });
 

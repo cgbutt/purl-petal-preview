@@ -29,4 +29,9 @@ export const prisma =
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
 
+export const NEON_TX_OPTIONS = {
+  maxWait: 10000,
+  timeout: 20000,
+} as const;
+
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;

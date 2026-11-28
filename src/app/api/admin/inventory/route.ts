@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { NEON_TX_OPTIONS, prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/admin-auth";
 import { releaseExpiredReservations } from "@/lib/inventory";
 
@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   try {
     await prisma.$transaction(async (tx) => {
       await releaseExpiredReservations(tx);
-    });
+    }, NEON_TX_OPTIONS);
 
     const products = await prisma.product.findMany({
       where: { isArchived: false },
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
           performedBy: "admin",
         },
       });
-    });
+    }, NEON_TX_OPTIONS);
 
     return NextResponse.json({
       success: true,
