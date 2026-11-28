@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -62,7 +63,7 @@ export function Navbar() {
 
             {/* Pill Inner Content */}
             <div className="w-full h-13 sm:h-14 flex items-center justify-between px-3 sm:px-6 lg:px-8 relative z-10">
-              
+
               {/* Left Side: Desktop Links (Shop All, New Arrivals) OR Mobile Logo */}
               <div className="flex items-center min-w-0 flex-1">
                 {/* Mobile Left Logo */}
@@ -80,9 +81,8 @@ export function Navbar() {
                     <Link
                       key={link.href}
                       href={link.href}
-                      className={`transition-colors hover:text-[#631224] ${
-                        pathname === link.href ? "text-[#631224] underline underline-offset-4 decoration-1" : "text-[#8B1E36]"
-                      }`}
+                      className={`transition-colors hover:text-[#631224] ${pathname === link.href ? "text-[#631224] underline underline-offset-4 decoration-1" : "text-[#8B1E36]"
+                        }`}
                     >
                       {link.label}
                     </Link>

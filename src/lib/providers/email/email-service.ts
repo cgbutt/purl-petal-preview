@@ -112,10 +112,9 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
           <strong>${escapeHtml(i.title)}</strong>
           ${i.variantName ? `<span style="color:#6E6B65;"> (${escapeHtml(i.variantName)})</span>` : ""}
           &times; ${i.quantity}
-          ${
-            i.isMadeToOrder
-              ? `<br/><span style="font-size: 11px; color: #8B1E36;">Made to Order (${i.productionDays || 3} business days crafting)</span>`
-              : `<br/><span style="font-size: 11px; color: #1e5e2e;">Ready to Ship</span>`
+          ${i.isMadeToOrder
+            ? `<br/><span style="font-size: 11px; color: #8B1E36;">Made to Order (${i.productionDays || 3} business days crafting)</span>`
+            : `<br/><span style="font-size: 11px; color: #1e5e2e;">Ready to Ship</span>`
           }
         </div>
         <div style="font-weight: 600;">${formatINR(i.pricePaise * i.quantity)}</div>
@@ -151,11 +150,10 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
                 <div style="display: flex; justify-content: space-between; padding: 2px 0;">
                   <span>Subtotal:</span><span>${formatINR(data.subtotalPaise ?? data.totalPaise)}</span>
                 </div>
-                ${
-                  data.discountPaise
-                    ? `<div style="display: flex; justify-content: space-between; padding: 2px 0; color: #8B1E36;"><span>Discount:</span><span>-${formatINR(data.discountPaise)}</span></div>`
-                    : ""
-                }
+                ${data.discountPaise
+          ? `<div style="display: flex; justify-content: space-between; padding: 2px 0; color: #8B1E36;"><span>Discount:</span><span>-${formatINR(data.discountPaise)}</span></div>`
+          : ""
+        }
                 <div style="display: flex; justify-content: space-between; padding: 2px 0;">
                   <span>Shipping:</span><span>${data.shippingFeePaise ? formatINR(data.shippingFeePaise) : "Complimentary"}</span>
                 </div>
@@ -164,11 +162,10 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
                 </div>
               </div>
             </div>
-            ${
-              data.giftMessage
-                ? `<div style="padding: 12px; background: #FCFBF9; border-left: 3px solid #8B1E36; font-size: 12px; margin-bottom: 18px;"><strong>Gift Note:</strong> &ldquo;${escapeHtml(data.giftMessage)}&rdquo;</div>`
-                : ""
-            }
+            ${data.giftMessage
+          ? `<div style="padding: 12px; background: #FCFBF9; border-left: 3px solid #8B1E36; font-size: 12px; margin-bottom: 18px;"><strong>Gift Note:</strong> &ldquo;${escapeHtml(data.giftMessage)}&rdquo;</div>`
+          : ""
+        }
             <div style="text-align: center; margin-top: 24px;">
               <a href="${trackLink}" style="display: inline-block; background: #252421; color: #FCFBF9; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase;">Track Your Order</a>
             </div>
@@ -187,11 +184,10 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
           ${header}
           <div style="padding: 28px; color: #252421;">
             <h2 style="font-size: 20px; margin-top: 0; color: #8B1E36;">New Paid Order Ready for Fulfilment</h2>
-            ${
-              data.stockWarning
-                ? `<div style="background: #FFF3CD; border: 1px solid #FFE69C; color: #664D03; padding: 12px; border-radius: 6px; font-size: 12px; margin-bottom: 14px;"><strong>Attention:</strong> ${escapeHtml(data.stockWarning)}</div>`
-                : ""
-            }
+            ${data.stockWarning
+          ? `<div style="background: #FFF3CD; border: 1px solid #FFE69C; color: #664D03; padding: 12px; border-radius: 6px; font-size: 12px; margin-bottom: 14px;"><strong>Attention:</strong> ${escapeHtml(data.stockWarning)}</div>`
+          : ""
+        }
             <p style="font-size: 13px; color: #252421;">
               <strong>Order #:</strong> ${escapeHtml(data.orderNumber)}<br/>
               <strong>Customer:</strong> ${escapeHtml(data.recipientName || "Guest")} ${data.shippingCityState ? `(${escapeHtml(data.shippingCityState)})` : ""}<br/>
@@ -232,11 +228,10 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
               <p style="margin: 4px 0 0 0; font-size: 15px; font-weight: bold; color: #252421; font-family: monospace;">
                 ${escapeHtml(data.carrier || "")} &bull; ${escapeHtml(data.trackingNumber || "")}
               </p>
-              ${
-                data.trackingUrl
-                  ? `<p style="margin: 10px 0 0 0;"><a href="${escapeHtml(data.trackingUrl)}" style="color: #8B1E36; font-size: 12px;">Track directly on courier website &rarr;</a></p>`
-                  : ""
-              }
+              ${data.trackingUrl
+          ? `<p style="margin: 10px 0 0 0;"><a href="${escapeHtml(data.trackingUrl)}" style="color: #8B1E36; font-size: 12px;">Track directly on courier website &rarr;</a></p>`
+          : ""
+        }
             </div>
             <div style="text-align: center; margin-top: 20px;">
               <a href="${trackLink}" style="display: inline-block; background: #252421; color: #FCFBF9; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">View Order Status</a>
@@ -260,11 +255,10 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
             <p style="font-size: 13px; line-height: 1.6; color: #6E6B65;">
               A refund of <strong>${formatINR(data.refundAmountPaise || data.totalPaise)}</strong> for Order <strong>#${escapeHtml(data.orderNumber)}</strong> has status <strong>${escapeHtml(data.refundStatus || "PROCESSED")}</strong>.
             </p>
-            ${
-              data.providerRefundId
-                ? `<p style="font-size: 12px; color: #6E6B65;">Provider Refund Reference: <code>${escapeHtml(data.providerRefundId)}</code></p>`
-                : ""
-            }
+            ${data.providerRefundId
+          ? `<p style="font-size: 12px; color: #6E6B65;">Provider Refund Reference: <code>${escapeHtml(data.providerRefundId)}</code></p>`
+          : ""
+        }
             <p style="font-size: 12px; color: #6E6B65;">
               Reason: <em>${escapeHtml(data.refundReason || "Customer request")}</em><br/>
               Depending on your bank or UPI provider, funds typically settle within 5–7 business days.
@@ -288,11 +282,10 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
               Dear ${escapeHtml(data.recipientName || "Patron")},<br/>
               Order <strong>#${escapeHtml(data.orderNumber)}</strong> has been cancelled.
             </p>
-            ${
-              data.cancellationReason
-                ? `<p style="font-size: 12px; color: #6E6B65;">Reason: <em>${escapeHtml(data.cancellationReason)}</em></p>`
-                : ""
-            }
+            ${data.cancellationReason
+          ? `<p style="font-size: 12px; color: #6E6B65;">Reason: <em>${escapeHtml(data.cancellationReason)}</em></p>`
+          : ""
+        }
           </div>
           ${footer}
         </div>

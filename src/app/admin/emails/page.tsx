@@ -173,20 +173,18 @@ export default function AdminEmailsPage() {
                     <div
                       key={mail.id}
                       onClick={() => setSelectedEmail(mail)}
-                      className={`p-4 cursor-pointer transition-colors text-xs ${
-                        isSelected ? "bg-brand-neutral/80 border-l-4 border-brand-red" : "hover:bg-brand-neutral/30"
-                      }`}
+                      className={`p-4 cursor-pointer transition-colors text-xs ${isSelected ? "bg-brand-neutral/80 border-l-4 border-brand-red" : "hover:bg-brand-neutral/30"
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-1 gap-2">
                         <span className="font-semibold text-charcoal truncate">{mail.recipient}</span>
                         <span
-                          className={`px-1.5 py-0.5 text-[9px] uppercase rounded font-semibold shrink-0 ${
-                            mail.status === "SENT"
+                          className={`px-1.5 py-0.5 text-[9px] uppercase rounded font-semibold shrink-0 ${mail.status === "SENT"
                               ? "bg-emerald-100 text-emerald-800"
                               : mail.status === "FAILED"
-                              ? "bg-rose-100 text-rose-800"
-                              : "bg-amber-100 text-amber-800"
-                          }`}
+                                ? "bg-rose-100 text-rose-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
                         >
                           {mail.status}
                         </span>
@@ -229,9 +227,8 @@ export default function AdminEmailsPage() {
                         <button
                           type="button"
                           onClick={() => setActiveTab("preview")}
-                          className={`px-2 py-1 rounded flex items-center space-x-1 ${
-                            activeTab === "preview" ? "bg-charcoal text-cream font-medium" : "text-charcoal-muted"
-                          }`}
+                          className={`px-2 py-1 rounded flex items-center space-x-1 ${activeTab === "preview" ? "bg-charcoal text-cream font-medium" : "text-charcoal-muted"
+                            }`}
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>View</span>
@@ -239,9 +236,8 @@ export default function AdminEmailsPage() {
                         <button
                           type="button"
                           onClick={() => setActiveTab("html")}
-                          className={`px-2 py-1 rounded flex items-center space-x-1 ${
-                            activeTab === "html" ? "bg-charcoal text-cream font-medium" : "text-charcoal-muted"
-                          }`}
+                          className={`px-2 py-1 rounded flex items-center space-x-1 ${activeTab === "html" ? "bg-charcoal text-cream font-medium" : "text-charcoal-muted"
+                            }`}
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>HTML</span>

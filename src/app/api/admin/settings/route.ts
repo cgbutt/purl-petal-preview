@@ -37,6 +37,22 @@ export async function GET(req: NextRequest) {
       emailProvider: getActiveEmailProviderName(),
       databaseProvider: process.env.DATABASE_URL?.startsWith("postgres") ? "postgresql" : "sqlite",
     },
+    envPresence: {
+      DATABASE_URL: Boolean(process.env.DATABASE_URL?.trim()),
+      ADMIN_PASSWORD_OR_HASH: Boolean(
+        process.env.ADMIN_PASSWORD?.trim() || process.env.ADMIN_PASSWORD_HASH?.trim()
+      ),
+      ADMIN_SESSION_SECRET: Boolean(process.env.ADMIN_SESSION_SECRET?.trim()),
+      RAZORPAY_KEY_ID: Boolean(process.env.RAZORPAY_KEY_ID?.trim()),
+      RAZORPAY_KEY_SECRET: Boolean(process.env.RAZORPAY_KEY_SECRET?.trim()),
+      RAZORPAY_WEBHOOK_SECRET: Boolean(process.env.RAZORPAY_WEBHOOK_SECRET?.trim()),
+      NEXT_PUBLIC_APP_URL: Boolean(process.env.NEXT_PUBLIC_APP_URL?.trim()),
+      SHIPPING_PROVIDER: Boolean(process.env.SHIPPING_PROVIDER?.trim()),
+      SELLER_NOTIFICATION_EMAIL: Boolean(
+        process.env.SELLER_NOTIFICATION_EMAIL?.trim() || sellerEmail
+      ),
+      EMAIL_TRANSPORT: getActiveEmailProviderName() !== "unconfigured",
+    },
   });
 }
 

@@ -3,20 +3,23 @@ const path = require("path");
 
 const schemaPath = path.resolve(__dirname, "..", "prisma", "schema.prisma");
 const dbUrl = process.env.DATABASE_URL || "file:./dev.db";
-const targetProvider =
-  dbUrl.startsWith("postgres://") || dbUrl.startsWith("postgresql://")
-    ? "postgresql"
-    : "sqlite";
+const isPostgres =
+  dbUrl.startsWith("postgres://") || dbUrl.startsWith("postgresql://");
+const targetProvider = isPostgres ? "postgresql" : "sqlite";
 
-const schema = fs.readFileSync(schemaPath, "utf8");
-const updated = schema.replace(
-  /provider\s*=\s*"(sqlite|postgresql)"/,
-  `provider = "${targetProvider}"`
-);
+let schema = fs.readFileSync(schemaPath, "utf8");
 
-if (updated !== schema) {
-  fs.writeFileSync(schemaPath, updated, "utf8");
-  console.log(`[prepare-db] Updated prisma/schema.prisma datasource provider to "${targetProvider}"`);
+if (isPostgres && process.env.DATABASE_URL_UNPOOLED?.trim()) {
+  schema = schema.replace(
+    /datasource db \{[\s\S]*?\}/,
+    `datasource db {\n  provider  = "postgresql"\n  url       = env("DATABASE_URL")\n  directUrl = env("DATABASE_URL_UNPOOLED")\n}`
+  );
 } else {
-  console.log(`[prepare-db] Datasource provider already "${targetProvider}"`);
+  schema = schema.replace(
+    /datasource db \{[\s\S]*?\}/,
+    `datasource db {\n  provider = "${targetProvider}"\n  url      = env("DATABASE_URL")\n}`
+  );
 }
+
+fs.writeFileSync(schemaPath, schema, "utf8");
+console.log(`[prepare-db] Datasource provider configured as "${targetProvider}"`);
