@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="100%" height="100%">
+  <defs>
+    <radialGradient id="neutralBg" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FBFBF9" />
+      <stop offset="70%" stop-color="#F0EFED" />
+      <stop offset="100%" stop-color="#E8E6E3" />
+    </radialGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#252421" flood-opacity="0.08" />
+    </filter>
+    <filter id="delicateShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#252421" flood-opacity="0.06" />
+    </filter>
+    <pattern id="stitchTexture" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M 0 8 Q 4 4 8 8 T 16 8" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" stroke-linecap="round" />
+    </pattern>
+  </defs>
+  <rect width="800" height="800" fill="url(#neutralBg)" />
+  
+  <g transform="translate(400, 420)" filter="url(#softShadow)">
+    <!-- Ears -->
+    <circle cx="-75" cy="-115" r="35" fill="#C29668" stroke="#A87B4E" stroke-width="3" />
+    <circle cx="-75" cy="-115" r="20" fill="#E6CDB2" />
+    <circle cx="75" cy="-115" r="35" fill="#C29668" stroke="#A87B4E" stroke-width="3" />
+    <circle cx="75" cy="-115" r="20" fill="#E6CDB2" />
+
+    <!-- Body -->
+    <ellipse cx="0" cy="80" rx="95" ry="110" fill="#C29668" stroke="#A87B4E" stroke-width="4" />
+    <!-- Tummy Patch -->
+    <ellipse cx="0" cy="90" rx="60" ry="70" fill="#EBD8C3" />
+
+    <!-- Feet -->
+    <ellipse cx="-65" cy="175" rx="35" ry="25" fill="#A87B4E" />
+    <ellipse cx="65" cy="175" rx="35" ry="25" fill="#A87B4E" />
+
+    <!-- Arms -->
+    <ellipse cx="-90" cy="60" rx="25" ry="40" transform="rotate(25 -90 60)" fill="#C29668" stroke="#A87B4E" stroke-width="3" />
+    <ellipse cx="90" cy="60" rx="25" ry="40" transform="rotate(-25 90 60)" fill="#C29668" stroke="#A87B4E" stroke-width="3" />
+
+    <!-- Head -->
+    <circle cx="0" cy="-40" r="95" fill="#C29668" stroke="#A87B4E" stroke-width="4" />
+    
+    <!-- Snout -->
+    <ellipse cx="0" cy="-20" rx="42" ry="32" fill="#EBD8C3" />
+    <ellipse cx="0" cy="-30" rx="14" ry="10" fill="#252421" />
+    <path d="M 0 -20 L 0 -10 Q -10 -5 -15 -10 M 0 -10 Q 10 -5 15 -10" fill="none" stroke="#252421" stroke-width="3" stroke-linecap="round" />
+
+    <!-- Safety Bead Eyes with Sparkle -->
+    <circle cx="-42" cy="-55" r="9" fill="#1C1B1A" />
+    <circle cx="-40" cy="-57" r="3" fill="#FFFFFF" />
+    <circle cx="42" cy="-55" r="9" fill="#1C1B1A" />
+    <circle cx="44" cy="-57" r="3" fill="#FFFFFF" />
+
+    <!-- Pink Cheeks -->
+    <ellipse cx="-58" cy="-25" rx="14" ry="9" fill="#E89688" opacity="0.6" />
+    <ellipse cx="58" cy="-25" rx="14" ry="9" fill="#E89688" opacity="0.6" />
+
+    <!-- Cozy Red Scarf -->
+    <path d="M -75 25 Q 0 45 75 25 Q 50 65 0 60 Q -50 65 -75 25 Z" fill="#B51F2A" stroke="#8E141E" stroke-width="2" />
+    <rect x="25" y="45" width="22" height="55" rx="4" fill="#B51F2A" />
+  </g>
+
+</svg>
