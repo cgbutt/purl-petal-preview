@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ProductCard, ProductData } from "./ProductCard";
 
 interface BestsellersRailProps {
@@ -21,21 +21,12 @@ export function BestsellersRail({ products }: BestsellersRailProps) {
   };
 
   return (
-    <div className="mb-8 pt-0">
+    <div className="mb-8">
       {/* Header with Title and Scroll Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-brand-border gap-4">
-        <div>
-          <div className="flex items-center space-x-2 text-[11px] uppercase tracking-[0.22em] text-brand-red font-medium mb-1.5 font-sans">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Curated Icons &bull; High Demand</span>
-          </div>
-          <h2 className="font-serif text-3xl sm:text-4xl text-charcoal font-normal tracking-tight">
-            Bestselling Creations
-          </h2>
-          <p className="text-xs sm:text-sm text-charcoal-muted font-sans font-light mt-1">
-            Our most cherished hand-hooked bouquets and heirloom plushies, loved by patrons across India.
-          </p>
-        </div>
+      <div className="flex items-center justify-between mb-6 pb-4 border-b border-brand-border gap-4">
+        <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl text-charcoal font-normal tracking-tight">
+          Bestselling Creations
+        </h2>
 
         {/* Navigation Scroll Chevrons */}
         <div className="flex items-center space-x-2 shrink-0">

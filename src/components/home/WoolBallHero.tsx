@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowDown } from "lucide-react";
 import { ThreeWoolBall } from "./ThreeWoolBall";
 import type * as THREE from "three";
 
@@ -22,7 +21,6 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
   const shadowRef = useRef<HTMLDivElement>(null);
   const threadPathRef = useRef<SVGPathElement>(null);
   const textContentRef = useRef<HTMLDivElement>(null);
-  const scrollCueRef = useRef<HTMLDivElement>(null);
 
   const scrollGroupRef = useRef<THREE.Group | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -136,9 +134,6 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
       // 4. Contact shadow fades as ball lifts
       tl.to(shadowRef.current, { opacity: 0, duration: 0.25 }, 0);
 
-      // 5. Scroll cue hides promptly upon scrolling
-      tl.to(scrollCueRef.current, { autoAlpha: 0, duration: 0.15 }, 0);
-
       // Ticker for smooth motion blur — only writes style when value meaningfully changes
       // Skipping redundant writes is the #1 FPS fix: style.filter on a canvas forces compositing
       const tickerCallback = () => {
@@ -193,12 +188,12 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
   return (
     <section
       ref={containerRef}
-      className="relative w-full min-h-[44vh] sm:min-h-[48vh] flex flex-col items-center justify-center pt-2 pb-2 px-4 sm:px-6 overflow-x-clip bg-cream gap-1 sm:gap-2"
+      className="relative w-full flex flex-col items-center justify-center pt-8 sm:pt-10 lg:pt-12 pb-16 sm:pb-20 px-4 sm:px-6 overflow-x-clip bg-cream gap-5 sm:gap-6 lg:gap-7"
     >
       {/* Top Editorial Headline */}
       <div
         ref={textContentRef}
-        className="relative z-10 text-center max-w-xl mx-auto space-y-1.5 pt-1 sm:pt-2"
+        className="relative z-10 text-center max-w-xl mx-auto space-y-2"
       >
         <span className="text-[10px] sm:text-[11px] font-sans tracking-[0.25em] uppercase text-brand-red font-medium block">
           Artisanal Crochet &bull; Conscious Gifting
@@ -207,13 +202,10 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
           <span className="font-semibold block">Made Slowly.</span>
           <span className="font-light block">Loved Forever.</span>
         </h1>
-        <p className="text-xs sm:text-sm text-charcoal-muted font-sans font-light max-w-md mx-auto leading-relaxed">
-          Every petal, leaf, and heirloom companion is patiently hand-stitched with pure combed cotton in India.
-        </p>
       </div>
 
       {/* Center Signature 3D Wool Ball (Starts below headline, rises in front on scroll, z-20) */}
-      <div className="relative w-full max-w-md flex flex-col items-center justify-center my-0.5 z-20">
+      <div className="relative w-full max-w-md flex flex-col items-center justify-center z-20">
         <div
           ref={ballWrapperRef}
           className="relative w-52 h-52 sm:w-60 sm:h-60 md:w-68 md:h-68 flex items-center justify-center select-none group cursor-pointer"
@@ -253,18 +245,6 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
             className="absolute bottom-2 w-32 sm:w-40 h-4 bg-charcoal/15 rounded-full blur-md z-0"
           />
         </div>
-      </div>
-
-      {/* Bottom Scroll Cue */}
-      <div
-        ref={scrollCueRef}
-        className="relative z-20 flex flex-col items-center space-y-1 cursor-pointer hover:text-brand-red transition-colors pt-0.5"
-        onClick={scrollToCatalog}
-      >
-        <span className="text-[10px] sm:text-[11px] font-sans uppercase tracking-[0.2em] text-charcoal-muted bg-cream/80 backdrop-blur-xs px-3 py-0.5 rounded-full border border-brand-border/60 shadow-xs font-medium">
-          Scroll to wind the yarn
-        </span>
-        <ArrowDown className="w-3.5 h-3.5 text-brand-red animate-bounce" />
       </div>
     </section>
   );
