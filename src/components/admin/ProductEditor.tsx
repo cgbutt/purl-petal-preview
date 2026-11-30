@@ -69,62 +69,47 @@ const BUILTIN_SVGS = [
 interface ProductEditorProps {
   mode: "create" | "edit";
   productId?: string;
+  initialProduct?: any;
+  initialCategories?: CategoryOption[];
+  initialStorageConfigured?: boolean;
 }
 
-export function ProductEditor({ mode, productId }: ProductEditorProps) {
-  const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+const BACK_URL_STORAGE_KEY = "pnl_admin_products_return";
 
-  const [loading, setLoading] = useState(mode === "edit");
-  const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [duplicating, setDuplicating] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [storageConfigured, setStorageConfigured] = useState(true);
-  const [orderItemCount, setOrderItemCount] = useState(0);
-
-  const [errorMsg, setErrorMsg] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
-  const [confirmModal, setConfirmModal] = useState<null | "delete" | "archive">(null);
-
-  // Core product fields
-  const [title, setTitle] = useState("");
-  const [slug, setSlug] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [priceRupees, setPriceRupees] = useState("799");
-  const [compareAtPriceRupees, setCompareAtPriceRupees] = useState("");
-  const [shortDescription, setShortDescription] = useState("");
-  const [description, setDescription] = useState("");
-  const [materials, setMaterials] = useState(
-    "100% Mercerized Combed Cotton Yarn, Hypoallergenic Polyfill"
-  );
-  const [careInstructions, setCareInstructions] = useState(
-    "Spot clean with cool water and mild wool wash. Lay flat in shade to dry. Do not machine wash or tumble dry."
-  );
-
-  // Visibility & Merchandising
-  const [isPublished, setIsPublished] = useState(true);
-  const [isArchived, setIsArchived] = useState(false);
-  const [isBestseller, setIsBestseller] = useState(false);
-  const [isFeatured, setIsFeatured] = useState(false);
-  const [isNew, setIsNew] = useState(true);
-
-  // Fulfilment
-  const [isMadeToOrder, setIsMadeToOrder] = useState(false);
-  const [productionDays, setProductionDays] = useState("0");
-
-  // Media & Variants
-  const [images, setImages] = useState<EditableImage[]>([
+function mapInitialImages(p: any): EditableImage[] {
+  if (Array.isArray(p?.images) && p.images.length > 0) {
+    return p.images.map((img: any, idx: number) => ({
+      url: img.url,
+      altText: img.altText || "",
+      isPrimary: Boolean(img.isPrimary || idx === 0),
+    }));
+  }
+  return [
     {
       url: "/products/forever-rose-bouquet.svg",
       altText: "Handcrafted crochet piece",
       isPrimary: true,
     },
-  ]);
-  const [imageUrlInput, setImageUrlInput] = useState("");
-  const [variants, setVariants] = useState<EditableVariant[]>([
+  ];
+}
+
+function mapInitialVariants(p: any): EditableVariant[] {
+  if (Array.isArray(p?.variants) && p.variants.length > 0) {
+    return p.variants.map((v: any) => ({
+      id: v.id,
+      name: v.name || "Standard",
+      type: v.type || "Colour",
+      value: v.value || "#B51F2A",
+      variantPriceRupees: String(
+        Math.max(100, p.pricePaise + (v.priceAdjustmentPaise || 0)) / 100
+      ),
+      sku: v.sku || "",
+      stock: String(v.stock ?? 0),
+      reservedStock: v.reservedStock || 0,
+      isAvailable: v.isAvailable !== false,
+    }));
+  }
+  return [
     {
       name: "Crimson Red",
       type: "Colour",
@@ -135,7 +120,105 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
       reservedStock: 0,
       isAvailable: true,
     },
-  ]);
+  ];
+}
+
+export function ProductEditor({
+  mode,
+  productId,
+  initialProduct,
+  initialCategories,
+  initialStorageConfigured,
+}: ProductEditorProps) {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const savingRef = useRef(false);
+
+  const hasInitialData =
+    (mode === "edit" && Boolean(initialProduct)) ||
+    (mode === "create" && Array.isArray(initialCategories));
+
+  const [loading, setLoading] = useState(!hasInitialData && mode === "edit");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [backHref, setBackHref] = useState("/admin/products");
+
+  const [categories, setCategories] = useState<CategoryOption[]>(initialCategories || []);
+  const [storageConfigured, setStorageConfigured] = useState(
+    initialStorageConfigured ?? true
+  );
+  const [orderItemCount, setOrderItemCount] = useState(
+    initialProduct?._count?.orderItems || 0
+  );
+
+  const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+  const [confirmModal, setConfirmModal] = useState<null | "delete" | "archive">(null);
+
+  // Core product fields
+  const [title, setTitle] = useState(initialProduct?.title || "");
+  const [slug, setSlug] = useState(initialProduct?.slug || "");
+  const [categoryId, setCategoryId] = useState(
+    initialProduct?.categoryId || initialCategories?.[0]?.id || ""
+  );
+  const [priceRupees, setPriceRupees] = useState(
+    initialProduct?.pricePaise ? (initialProduct.pricePaise / 100).toString() : "799"
+  );
+  const [compareAtPriceRupees, setCompareAtPriceRupees] = useState(
+    initialProduct?.compareAtPricePaise
+      ? (initialProduct.compareAtPricePaise / 100).toString()
+      : ""
+  );
+  const [shortDescription, setShortDescription] = useState(
+    initialProduct?.shortDescription || ""
+  );
+  const [description, setDescription] = useState(initialProduct?.description || "");
+  const [materials, setMaterials] = useState(
+    initialProduct?.materials ??
+      "100% Mercerized Combed Cotton Yarn, Hypoallergenic Polyfill"
+  );
+  const [careInstructions, setCareInstructions] = useState(
+    initialProduct?.careInstructions ??
+      "Spot clean with cool water and mild wool wash. Lay flat in shade to dry. Do not machine wash or tumble dry."
+  );
+
+  // Visibility & Merchandising
+  const [isPublished, setIsPublished] = useState(
+    initialProduct ? Boolean(initialProduct.isPublished) : true
+  );
+  const [isArchived, setIsArchived] = useState(
+    initialProduct ? Boolean(initialProduct.isArchived) : false
+  );
+  const [isBestseller, setIsBestseller] = useState(
+    initialProduct ? Boolean(initialProduct.isBestseller) : false
+  );
+  const [isFeatured, setIsFeatured] = useState(
+    initialProduct ? Boolean(initialProduct.isFeatured) : false
+  );
+  const [isNew, setIsNew] = useState(
+    initialProduct ? Boolean(initialProduct.isNew) : true
+  );
+
+  // Fulfilment
+  const [isMadeToOrder, setIsMadeToOrder] = useState(
+    initialProduct ? Boolean(initialProduct.isMadeToOrder) : false
+  );
+  const [productionDays, setProductionDays] = useState(
+    initialProduct
+      ? String(initialProduct.productionDays ?? (initialProduct.isMadeToOrder ? 3 : 0))
+      : "0"
+  );
+
+  // Media & Variants
+  const [images, setImages] = useState<EditableImage[]>(() =>
+    mapInitialImages(initialProduct)
+  );
+  const [imageUrlInput, setImageUrlInput] = useState("");
+  const [variants, setVariants] = useState<EditableVariant[]>(() =>
+    mapInitialVariants(initialProduct)
+  );
 
   // Quick category add inline
   const [showNewCat, setShowNewCat] = useState(false);
@@ -143,6 +226,17 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
   const [addingCat, setAddingCat] = useState(false);
 
   useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(BACK_URL_STORAGE_KEY);
+      if (saved && saved.startsWith("/admin/products")) {
+        setBackHref(saved);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (hasInitialData) return;
+
     let active = true;
     async function init() {
       try {
@@ -178,46 +272,15 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
           setIsNew(Boolean(p.isNew));
           setIsMadeToOrder(Boolean(p.isMadeToOrder));
           setProductionDays(String(p.productionDays ?? (p.isMadeToOrder ? 3 : 0)));
-
-          if (Array.isArray(p.images) && p.images.length > 0) {
-            setImages(
-              p.images.map((img: any, idx: number) => ({
-                url: img.url,
-                altText: img.altText || "",
-                isPrimary: Boolean(img.isPrimary || idx === 0),
-              }))
-            );
-          }
-
-          if (Array.isArray(p.variants) && p.variants.length > 0) {
-            setVariants(
-              p.variants.map((v: any) => ({
-                id: v.id,
-                name: v.name || "Standard",
-                type: v.type || "Colour",
-                value: v.value || "#B51F2A",
-                variantPriceRupees: String(
-                  Math.max(100, p.pricePaise + (v.priceAdjustmentPaise || 0)) / 100
-                ),
-                sku: v.sku || "",
-                stock: String(v.stock ?? 0),
-                reservedStock: v.reservedStock || 0,
-                isAvailable: v.isAvailable !== false,
-              }))
-            );
-          }
+          setImages(mapInitialImages(p));
+          setVariants(mapInitialVariants(p));
         } else {
-          const [catRes, prodRes] = await Promise.all([
-            fetch("/api/admin/categories"),
-            fetch("/api/admin/products"),
-          ]);
+          const catRes = await fetch("/api/admin/categories");
           const catData = await catRes.json();
-          const prodData = await prodRes.json();
           if (!active) return;
 
-          const cats = catData.categories || prodData.categories || [];
+          const cats = catData.categories || [];
           setCategories(cats);
-          setStorageConfigured(Boolean(prodData.storageConfigured));
           if (cats.length > 0) {
             setCategoryId(cats[0].id);
           }
@@ -232,7 +295,7 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
     return () => {
       active = false;
     };
-  }, [mode, productId]);
+  }, [hasInitialData, mode, productId]);
 
   const basePriceNumber = useMemo(() => {
     const n = Number(priceRupees);
@@ -422,6 +485,8 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
 
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (savingRef.current) return;
+
     setErrorMsg("");
     setSuccessMsg("");
 
@@ -481,6 +546,7 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
       });
     }
 
+    savingRef.current = true;
     setSaving(true);
     try {
       const payload = {
@@ -524,15 +590,21 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
 
       if (mode === "create") {
         router.push(`/admin/products/${data.product.id}`);
-        router.refresh();
       } else {
+        // Sync only server-normalized values (slug/variant SKUs) and store patch for list view on Back
         setSlug(data.product.slug);
+        if (Array.isArray(data.product.variants) && data.product.variants.length > 0) {
+          setVariants(mapInitialVariants(data.product));
+        }
+        try {
+          sessionStorage.setItem("pnl_admin_product_patch", JSON.stringify(data.product));
+        } catch {}
         setSuccessMsg("Changes saved and published live to your store.");
-        router.refresh();
       }
     } catch (err: any) {
       setErrorMsg(err.message || "Could not save product.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -617,9 +689,11 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
       <div className="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3.5 bg-cream/95 backdrop-blur-xs border-b border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center space-x-3 min-w-0">
           <Link
-            href="/admin/products"
+            href={backHref}
+            prefetch={false}
             className="p-2 rounded-lg border border-brand-border bg-white hover:bg-brand-neutral text-charcoal shrink-0"
             title="Back to Products"
+            aria-label="Back to Products"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -652,6 +726,7 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
           {mode === "edit" && slug && (
             <Link
               href={`/product/${slug}?preview=1`}
+              prefetch={false}
               target="_blank"
               className="px-3 py-2 text-xs font-medium rounded-lg border border-brand-border bg-white hover:border-charcoal text-charcoal flex items-center space-x-1.5"
             >
@@ -663,7 +738,7 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
             <button
               type="button"
               onClick={handleDuplicate}
-              disabled={duplicating}
+              disabled={duplicating || saving}
               className="px-3 py-2 text-xs font-medium rounded-lg border border-brand-border bg-white hover:border-charcoal text-charcoal flex items-center space-x-1.5 disabled:opacity-50"
             >
               {duplicating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Copy className="w-3.5 h-3.5" />}
@@ -673,10 +748,13 @@ export function ProductEditor({ mode, productId }: ProductEditorProps) {
           <button
             type="submit"
             disabled={saving || uploading}
+            aria-busy={saving}
             className="px-5 py-2 bg-brand-red hover:bg-brand-red-hover text-cream text-xs uppercase tracking-wider font-medium rounded-lg flex items-center space-x-1.5 shadow-xs disabled:opacity-50"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{mode === "create" ? "Create Product" : "Save Changes"}</span>
+            <span>
+              {saving ? "Saving..." : mode === "create" ? "Create Product" : "Save Changes"}
+            </span>
           </button>
         </div>
       </div>

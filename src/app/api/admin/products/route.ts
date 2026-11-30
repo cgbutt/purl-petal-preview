@@ -3,6 +3,7 @@ import { z } from "zod";
 import { NEON_TX_OPTIONS, prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/admin-auth";
 import { isObjectStorageConfigured } from "@/lib/storage/neon-storage";
+import { getAdminProductsListData } from "@/lib/admin-products-queries";
 import {
   buildUniqueSku,
   fullProductInputSchema,
@@ -17,22 +18,7 @@ export async function GET(req: NextRequest) {
   if (unauth) return unauth;
 
   try {
-    const [products, categories] = await Promise.all([
-      prisma.product.findMany({
-        orderBy: [{ createdAt: "desc" }],
-        include: {
-          category: true,
-          images: { orderBy: { displayOrder: "asc" } },
-          variants: { orderBy: { createdAt: "asc" } },
-          inventory: true,
-          _count: { select: { orderItems: true } },
-        },
-      }),
-      prisma.category.findMany({
-        orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-        include: { _count: { select: { products: true } } },
-      }),
-    ]);
+    const { products, categories } = await getAdminProductsListData();
 
     return NextResponse.json({
       success: true,

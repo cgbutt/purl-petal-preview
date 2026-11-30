@@ -54,6 +54,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         <div className="flex items-center space-x-4">
           <Link
             href="/"
+            prefetch={false}
             target="_blank"
             className="flex items-center space-x-1 text-cream/80 hover:text-cream transition-colors"
           >
@@ -94,6 +95,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
                     className={`flex items-center space-x-3 px-3.5 py-2.5 rounded-lg transition-colors ${
                       isActive
                         ? "bg-charcoal text-cream font-medium"
