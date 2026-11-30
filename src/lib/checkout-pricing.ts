@@ -118,7 +118,7 @@ export async function calculateCheckoutQuote(params: {
       },
     });
 
-    if (!dbProduct || dbProduct.isArchived) {
+    if (!dbProduct || dbProduct.isArchived || !dbProduct.isPublished) {
       throw new QuoteValidationError(
         `Product "${item.title || item.productId}" is no longer available.`
       );

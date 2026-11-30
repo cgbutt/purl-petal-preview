@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
     const products = await prisma.product.findMany({
       where: {
         isArchived: false,
+        isPublished: true,
         OR: [
           { title: { contains: query } },
           { description: { contains: query } },

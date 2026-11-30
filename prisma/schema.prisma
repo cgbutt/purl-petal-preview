@@ -29,9 +29,11 @@ model Product {
   categoryId          String
   category            Category            @relation(fields: [categoryId], references: [id])
   isBestseller        Boolean             @default(false)
+  isFeatured          Boolean             @default(false)
   isNew               Boolean             @default(false)
   isMadeToOrder       Boolean             @default(false)
   productionDays      Int                 @default(2)
+  isPublished         Boolean             @default(true)
   isArchived          Boolean             @default(false)
   materials           String              @default("100% Mercerized Combed Cotton Yarn, Hypoallergenic Polyfill")
   careInstructions    String              @default("Spot clean with cool water and mild wool wash. Lay flat in shade to dry. Do not machine wash or tumble dry.")
@@ -85,10 +87,10 @@ model Inventory {
 
 model InventoryMovement {
   id             String          @id @default(cuid())
-  productId      String
-  product        Product         @relation(fields: [productId], references: [id])
+  productId      String?
+  product        Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
   variantId      String?
-  variant        ProductVariant? @relation(fields: [variantId], references: [id])
+  variant        ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   changeQuantity Int             // positive for restock/restore, negative for sale
   reason         String          // e.g. "ORDER_PAID", "MANUAL_RESTOCK", "ORDER_CANCELLED_RESTORE", "REFUND_RESTORE"
   referenceId    String?         // e.g. orderId
@@ -182,10 +184,10 @@ model OrderItem {
   id            String          @id @default(cuid())
   orderId       String
   order         Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId     String
-  product       Product         @relation(fields: [productId], references: [id])
+  productId     String?
+  product       Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
   variantId     String?
-  variant       ProductVariant? @relation(fields: [variantId], references: [id])
+  variant       ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   title         String
   variantName   String?
   isMadeToOrder Boolean         @default(false)

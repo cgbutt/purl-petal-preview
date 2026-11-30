@@ -186,7 +186,7 @@ export async function bookOrderWithShiprocket(orderId: string): Promise<Shipment
     subtotalRupees: Math.round(order.subtotalPaise / 100),
     items: order.items.map((item) => ({
       name: item.variantName ? `${item.title} (${item.variantName})` : item.title,
-      sku: item.variant?.sku || item.product.slug.toUpperCase().slice(0, 20),
+      sku: item.variant?.sku || item.product?.slug?.toUpperCase().slice(0, 20) || "ARTISAN",
       units: item.quantity,
       sellingPriceRupees: Math.round(item.pricePaise / 100),
     })),

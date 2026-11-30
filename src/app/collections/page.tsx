@@ -10,9 +10,9 @@ export default async function CollectionsPage() {
     orderBy: { displayOrder: "asc" },
     include: {
       products: {
-        where: { isArchived: false },
+        where: { isArchived: false, isPublished: true },
         take: 1,
-        include: { images: true },
+        include: { images: { orderBy: { displayOrder: "asc" } } },
       },
     },
   });

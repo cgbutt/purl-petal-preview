@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
 
     const where: any = {
       isArchived: false,
+      isPublished: true,
     };
 
     if (category && category !== "all") {
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest) {
     } else if (sort === "price-desc") {
       orderBy = [{ pricePaise: "desc" }];
     } else if (sort === "featured") {
-      orderBy = [{ isBestseller: "desc" }, { isNew: "desc" }, { createdAt: "desc" }];
+      orderBy = [{ isFeatured: "desc" }, { isBestseller: "desc" }, { isNew: "desc" }, { createdAt: "desc" }];
     }
 
     const products = await prisma.product.findMany({

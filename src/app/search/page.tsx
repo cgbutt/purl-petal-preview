@@ -11,15 +11,23 @@ interface SearchPageProps {
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const { q = "", category = "all" } = await searchParams;
 
-  const products = await prisma.product.findMany({
-    where: { isArchived: false },
-    orderBy: [{ isBestseller: "desc" }, { isNew: "desc" }, { createdAt: "desc" }],
-    include: {
-      category: true,
-      images: { orderBy: { displayOrder: "asc" } },
-      variants: { orderBy: { createdAt: "asc" } },
-    },
-  });
+  const [products, categories] = await Promise.all([
+    prisma.product.findMany({
+      where: { isArchived: false, isPublished: true },
+      orderBy: [
+        { isFeatured: "desc" },
+        { isBestseller: "desc" },
+        { isNew: "desc" },
+        { createdAt: "desc" },
+      ],
+      include: {
+        category: true,
+        images: { orderBy: { displayOrder: "asc" } },
+        variants: { orderBy: { createdAt: "asc" } },
+      },
+    }),
+    prisma.category.findMany({ orderBy: { displayOrder: "asc" } }),
+  ]);
 
   return (
     <div className="min-h-screen bg-cream py-12">
@@ -35,7 +43,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         </p>
       </div>
 
-      <ProductCatalogue initialProducts={products as any} initialCategory={category} />
+      <ProductCatalogue
+        initialProducts={products as any}
+        initialCategory={category}
+        initialCategories={categories}
+      />
     </div>
   );
 }

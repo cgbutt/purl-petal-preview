@@ -11,15 +11,23 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const params = await searchParams;
   const categoryParam = params.category || "all";
 
-  const products = await prisma.product.findMany({
-    where: { isArchived: false },
-    orderBy: [{ isBestseller: "desc" }, { isNew: "desc" }, { createdAt: "desc" }],
-    include: {
-      category: true,
-      images: { orderBy: { displayOrder: "asc" } },
-      variants: { orderBy: { createdAt: "asc" } },
-    },
-  });
+  const [products, categories] = await Promise.all([
+    prisma.product.findMany({
+      where: { isArchived: false, isPublished: true },
+      orderBy: [
+        { isFeatured: "desc" },
+        { isBestseller: "desc" },
+        { isNew: "desc" },
+        { createdAt: "desc" },
+      ],
+      include: {
+        category: true,
+        images: { orderBy: { displayOrder: "asc" } },
+        variants: { orderBy: { createdAt: "asc" } },
+      },
+    }),
+    prisma.category.findMany({ orderBy: { displayOrder: "asc" } }),
+  ]);
 
   return (
     <div className="min-h-screen bg-cream py-10">
@@ -35,7 +43,11 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         </p>
       </div>
 
-      <ProductCatalogue initialProducts={products as any} initialCategory={categoryParam} />
+      <ProductCatalogue
+        initialProducts={products as any}
+        initialCategory={categoryParam}
+        initialCategories={categories}
+      />
     </div>
   );
 }

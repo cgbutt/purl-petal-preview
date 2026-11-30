@@ -8,11 +8,13 @@ import { BestsellersRail } from "./BestsellersRail";
 interface ProductCatalogueProps {
   initialProducts: ProductData[];
   initialCategory?: string;
+  initialCategories?: { id: string; name: string; slug: string }[];
 }
 
 export function ProductCatalogue({
   initialProducts,
   initialCategory = "all",
+  initialCategories,
 }: ProductCatalogueProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [sortBy, setSortBy] = useState<string>("featured");
@@ -25,14 +27,22 @@ export function ProductCatalogue({
   const [selectedColor, setSelectedColor] = useState<string>("all");
   const [searchFilter, setSearchFilter] = useState<string>("");
 
-  const categories = [
-    { label: "All Creations", slug: "all" },
-    { label: "Bouquets", slug: "bouquets" },
-    { label: "Flowers", slug: "flowers" },
-    { label: "Plushies", slug: "plushies" },
-    { label: "Accessories", slug: "accessories" },
-    { label: "Seasonal", slug: "seasonal" },
-  ];
+  const categories = useMemo(() => {
+    if (initialCategories && initialCategories.length > 0) {
+      return [
+        { label: "All Creations", slug: "all" },
+        ...initialCategories.map((c) => ({ label: c.name, slug: c.slug })),
+      ];
+    }
+    return [
+      { label: "All Creations", slug: "all" },
+      { label: "Bouquets", slug: "bouquets" },
+      { label: "Flowers", slug: "flowers" },
+      { label: "Plushies", slug: "plushies" },
+      { label: "Accessories", slug: "accessories" },
+      { label: "Seasonal", slug: "seasonal" },
+    ];
+  }, [initialCategories]);
 
   const colorOptions = [
     { label: "All Colors", value: "all", hex: "#FCFBF9" },

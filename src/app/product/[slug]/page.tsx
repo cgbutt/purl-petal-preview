@@ -3,6 +3,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { ProductDetailView } from "@/components/product/ProductDetailView";
 import { ProductCard } from "@/components/catalogue/ProductCard";
+import { isAuthenticatedAdmin } from "@/lib/admin-auth";
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -10,6 +11,7 @@ export const revalidate = 0;
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ preview?: string }>;
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
@@ -32,8 +34,9 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   };
 }
 
-export default async function ProductPage({ params }: ProductPageProps) {
+export default async function ProductPage({ params, searchParams }: ProductPageProps) {
   const { slug } = await params;
+  const { preview } = await searchParams;
 
   const product = await prisma.product.findUnique({
     where: { slug },
@@ -48,11 +51,20 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
+  const isPreviewBanner = product.isArchived || !product.isPublished;
+  if (isPreviewBanner) {
+    const canPreview = preview === "1" && (await isAuthenticatedAdmin());
+    if (!canPreview) {
+      notFound();
+    }
+  }
+
   // Fetch related products in same category (or other bestsellers)
   const relatedProducts = await prisma.product.findMany({
     where: {
       id: { not: product.id },
       isArchived: false,
+      isPublished: true,
       categoryId: product.categoryId,
     },
     take: 3,
@@ -70,6 +82,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       where: {
         id: { notIn: [product.id, ...relatedProducts.map((p) => p.id)] },
         isArchived: false,
+        isPublished: true,
       },
       take: 3 - relatedProducts.length,
       include: {
@@ -84,6 +97,20 @@ export default async function ProductPage({ params }: ProductPageProps) {
   return (
     <div className="min-h-screen bg-cream py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {isPreviewBanner && (
+          <div className="mb-6 px-4 py-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center justify-between gap-2">
+            <span>
+              <strong>Admin Preview:</strong> This creation is currently{" "}
+              {product.isArchived ? "Archived" : "Unpublished (Draft)"} and hidden from shoppers.
+            </span>
+            <Link
+              href={`/admin/products/${product.id}`}
+              className="underline font-medium shrink-0 hover:text-brand-red"
+            >
+              Back to Editor
+            </Link>
+          </div>
+        )}
         {/* Breadcrumb Navigation */}
         <nav className="flex items-center space-x-2 text-xs font-sans uppercase tracking-[0.15em] text-charcoal-muted mb-8">
           <Link href="/" className="hover:text-brand-red transition-colors">
