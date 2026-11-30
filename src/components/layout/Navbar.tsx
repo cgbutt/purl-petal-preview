@@ -33,7 +33,7 @@ export function Navbar() {
     <>
       {/* Dark announcement strip at the top */}
       <div className="bg-charcoal text-cream text-[10.5px] sm:text-[11px] uppercase tracking-[0.2em] py-2 text-center font-sans font-medium px-4">
-        <span>COMPLIMENTARY DOMESTIC DISPATCH ON BESPOKE ORDERS ABOVE ₹999 &bull; HANDCRAFTED IN INDIA</span>
+        <span>COMPLIMENTARY DOMESTIC DISPATCH ON ORDERS OF ₹999 OR MORE &bull; HANDCRAFTED IN INDIA</span>
       </div>
 
       {/* Floating White Pill with outside crescent embroidery sprigs */}

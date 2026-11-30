@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { SlidersHorizontal, Grid2X2, Grid3X3, LayoutGrid, X, RotateCcw } from "lucide-react";
 import { ProductCard, ProductData } from "./ProductCard";
 import { BestsellersRail } from "./BestsellersRail";
@@ -17,6 +17,23 @@ export function ProductCatalogue({
   initialCategories,
 }: ProductCatalogueProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory);
+  }, [initialCategory]);
+
+  const handleSelectCategory = (slug: string) => {
+    setSelectedCategory(slug);
+    if (typeof window !== "undefined" && window.location.pathname === "/shop") {
+      const nextUrl = new URL(window.location.href);
+      if (slug === "all") {
+        nextUrl.searchParams.delete("category");
+      } else {
+        nextUrl.searchParams.set("category", slug);
+      }
+      window.history.replaceState({}, "", nextUrl.toString());
+    }
+  };
   const [sortBy, setSortBy] = useState<string>("featured");
   const [gridColumns, setGridColumns] = useState<number>(3); // 2, 3, or 4
   const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(false);
@@ -143,7 +160,7 @@ export function ProductCatalogue({
             <button
               key={cat.slug}
               type="button"
-              onClick={() => setSelectedCategory(cat.slug)}
+              onClick={() => handleSelectCategory(cat.slug)}
               className={`px-4 py-2 text-xs uppercase tracking-[0.12em] font-sans rounded-full whitespace-nowrap transition-all duration-200 ${
                 selectedCategory === cat.slug
                   ? "bg-charcoal text-cream font-medium"

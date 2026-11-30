@@ -7,7 +7,6 @@ import { X, Plus, Minus, Trash2, ArrowRight, Sparkles, Tag, Check } from "lucide
 import {
   useCartStore,
   FREE_SHIPPING_THRESHOLD_PAISE,
-  STANDARD_SHIPPING_FEE_PAISE,
 } from "@/lib/cart-store";
 import { formatINR } from "@/lib/utils";
 
@@ -140,7 +139,7 @@ export function CartDrawer() {
           <div className="flex items-center justify-between text-xs text-charcoal mb-2">
             <span className="flex items-center space-x-1.5 font-medium">
               <Sparkles className="w-3.5 h-3.5 text-brand-red" />
-              {remainingForFreeShipping === 0 ? (
+              {remainingForFreeShipping === 0 || coupon?.freeShipping ? (
                 <span className="text-brand-red font-semibold">You unlocked complimentary domestic shipping!</span>
               ) : (
                 <span>Add {formatINR(remainingForFreeShipping)} more for complimentary shipping</span>

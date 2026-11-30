@@ -19,8 +19,12 @@ interface SearchProduct {
 export function SearchModal() {
   const { isOpen, closeSearch, query, setQuery } = useSearchStore();
   const inputRef = useRef<HTMLInputElement>(null);
+  const requestSeqRef = useRef(0);
   const [products, setProducts] = useState<SearchProduct[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [settledQuery, setSettledQuery] = useState("");
+  const [isPending, setIsPending] = useState(false);
+
+  const trimmedQuery = query.trim();
 
   useEffect(() => {
     if (isOpen) {
@@ -32,27 +36,47 @@ export function SearchModal() {
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !query.trim()) {
+    if (!isOpen || !trimmedQuery) {
+      requestSeqRef.current += 1;
       setProducts([]);
+      setSettledQuery("");
+      setIsPending(false);
       return;
     }
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}`);
-        if (res.ok) {
-          const data = await res.json();
-          setProducts(data.products || []);
-        }
-      } catch (err) {
-        console.error("Search error", err);
-      } finally {
-        setLoading(false);
-      }
-    }, 250);
 
-    return () => clearTimeout(timer);
-  }, [query, isOpen]);
+    const seq = ++requestSeqRef.current;
+    const controller = new AbortController();
+    setIsPending(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmedQuery)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        // Ignore stale or aborted responses from superseded queries
+        if (seq !== requestSeqRef.current || controller.signal.aborted) return;
+        setProducts(data.products || []);
+        setSettledQuery(trimmedQuery);
+      } catch (err: any) {
+        if (err?.name !== "AbortError") {
+          console.error("Search error", err);
+        }
+      } finally {
+        if (seq === requestSeqRef.current && !controller.signal.aborted) {
+          setIsPending(false);
+        }
+      }
+    }, 220);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedQuery, isOpen]);
+
+  const showPendingState = Boolean(trimmedQuery) && (isPending || settledQuery !== trimmedQuery);
 
   if (!isOpen) return null;
 
@@ -105,7 +129,7 @@ export function SearchModal() {
         </div>
 
         {/* Quick Suggestions */}
-        {!query && (
+        {!trimmedQuery && (
           <div className="p-6">
             <p className="text-[11px] uppercase tracking-[0.15em] font-sans text-charcoal-light mb-3">
               Popular Searches
@@ -126,9 +150,9 @@ export function SearchModal() {
         )}
 
         {/* Search Results */}
-        {query && (
-          <div className="max-h-96 overflow-y-auto p-4 sm:p-6">
-            {loading ? (
+        {trimmedQuery && (
+          <div id="search-modal-results" className="max-h-96 overflow-y-auto p-4 sm:p-6">
+            {showPendingState ? (
               <p className="text-xs text-charcoal-muted text-center py-8">Searching botanical archives...</p>
             ) : products.length === 0 ? (
               <div className="text-center py-8">

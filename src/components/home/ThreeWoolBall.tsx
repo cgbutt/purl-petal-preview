@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 interface ThreeWoolBallProps {
+  reducedMotion?: boolean;
   onCanvasReady?: (
     scrollGroup: THREE.Group,
     camera: THREE.PerspectiveCamera,
@@ -12,15 +13,19 @@ interface ThreeWoolBallProps {
   ) => void;
 }
 
-export function ThreeWoolBall({ onCanvasReady }: ThreeWoolBallProps) {
+export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoolBallProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const [hasWebGL, setHasWebGL] = useState(true);
-  const [modelLoaded, setModelLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [firstFrameReady, setFirstFrameReady] = useState(false);
 
   useEffect(() => {
-    if (!mountRef.current || typeof window === "undefined") return;
+    if (reducedMotion || !wrapperRef.current || !mountRef.current || typeof window === "undefined") {
+      return;
+    }
 
-    // Check WebGL availability
+    // Check WebGL availability cleanly before initializing Three.js
     try {
       const testCanvas = document.createElement("canvas");
       const gl = testCanvas.getContext("webgl") || testCanvas.getContext("experimental-webgl");
@@ -37,34 +42,36 @@ export function ThreeWoolBall({ onCanvasReady }: ThreeWoolBallProps) {
     const width = container.clientWidth || 280;
     const height = container.clientHeight || 280;
 
-    // Scene & Camera:
-    // Placed at z = 6.2 with fov = 34 to guarantee zero clipping
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      setHasWebGL(false);
+      return;
+    }
+
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
     camera.position.set(0, 0, 6.2);
 
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      powerPreference: "high-performance",
-    });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Cap pixel ratio at 1.5 to reduce mobile fragment cost while retaining crisp edges
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
-    // TWO DECOUPLED GROUPS TO PREVENT JITTER:
-    // 1. scrollGroup: Driven exclusively by GSAP ScrollTrigger timeline on scroll
-    // 2. tiltGroup: Driven exclusively by RAF loop for subtle idle breathing and mouse cursor follow
     const scrollGroup = new THREE.Group();
     scene.add(scrollGroup);
 
     const tiltGroup = new THREE.Group();
     scrollGroup.add(tiltGroup);
 
-    // Studio Lighting
     const ambientLight = new THREE.AmbientLight(0xfff6f6, 1.4);
     scene.add(ambientLight);
 
@@ -80,14 +87,61 @@ export function ThreeWoolBall({ onCanvasReady }: ThreeWoolBallProps) {
     rimLight.position.set(0, 4.0, -4.5);
     scene.add(rimLight);
 
-    // Load the user's uploaded wool_ball.glb model
+    let disposed = false;
+    let isVisible = true;
+    let isModelReady = false;
+    let loadedModel: THREE.Object3D | null = null;
+    let reqId: number | null = null;
+    let clock = 0;
+
+    let mouseX = 0;
+    let mouseY = 0;
+    let targetRotX = 0;
+    let targetRotY = 0;
+
+    const renderSingleFrame = () => {
+      if (disposed || !isModelReady) return;
+      renderer.render(scene, camera);
+    };
+
+    const stopLoop = () => {
+      if (reqId !== null) {
+        cancelAnimationFrame(reqId);
+        reqId = null;
+      }
+    };
+
+    const startLoop = () => {
+      if (disposed || reqId !== null || !isVisible || !isModelReady || document.hidden) return;
+      const animate = () => {
+        if (disposed || !isVisible || document.hidden) {
+          reqId = null;
+          return;
+        }
+        reqId = requestAnimationFrame(animate);
+        clock += 0.007;
+
+        tiltGroup.position.y = Math.sin(clock * 1.3) * 0.03;
+        targetRotX = mouseY * 0.16;
+        targetRotY = mouseX * 0.22;
+        tiltGroup.rotation.x += (targetRotX - tiltGroup.rotation.x) * 0.05;
+        tiltGroup.rotation.y += (targetRotY - tiltGroup.rotation.y) * 0.05 + 0.0004;
+
+        renderer.render(scene, camera);
+      };
+      reqId = requestAnimationFrame(animate);
+    };
+
+    // Defer GLB parse until after hydration/idle frame on slower devices if available,
+    // keeping poster painted right away.
     const loader = new GLTFLoader();
     loader.load(
       "/models/wool_ball.glb",
       (gltf) => {
+        if (disposed) return;
         const model = gltf.scene;
+        loadedModel = model;
 
-        // Auto-center the model geometry around (0, 0, 0)
         const box = new THREE.Box3().setFromObject(model);
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
@@ -96,13 +150,9 @@ export function ThreeWoolBall({ onCanvasReady }: ThreeWoolBallProps) {
         model.position.y -= center.y;
         model.position.z -= center.z;
 
-        // Scale to 2.75 units (leaves ample margin in frustum, zero clipping)
-        const maxDim = Math.max(size.x, size.y, size.z);
-        const desiredSize = 2.75;
-        const scale = desiredSize / maxDim;
-        model.scale.setScalar(scale);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        model.scale.setScalar(2.75 / maxDim);
 
-        // Ensure materials have proper velvety matte spun wool response
         model.traverse((child) => {
           if ((child as THREE.Mesh).isMesh) {
             const mesh = child as THREE.Mesh;
@@ -118,35 +168,57 @@ export function ThreeWoolBall({ onCanvasReady }: ThreeWoolBallProps) {
         });
 
         tiltGroup.add(model);
-        setModelLoaded(true);
+        isModelReady = true;
+
+        // Paint the very first WebGL frame before swapping out the poster image
+        renderSingleFrame();
+        setFirstFrameReady(true);
 
         if (onCanvasReady) {
           onCanvasReady(scrollGroup, camera, renderer);
         }
+        startLoop();
       },
       undefined,
       (error) => {
         console.error("Error loading wool_ball.glb:", error);
+        if (!disposed) setLoadFailed(true);
       }
     );
 
-    // Interactive Mouse Cursor Parallax Tilt on tiltGroup only
-    let mouseX = 0;
-    let mouseY = 0;
-    let targetRotX = 0;
-    let targetRotY = 0;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        isVisible = Boolean(entry?.isIntersecting);
+        if (isVisible) {
+          renderSingleFrame();
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { rootMargin: "120px 0px" }
+    );
+    observer.observe(wrapperRef.current);
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     const handleMouseMove = (e: MouseEvent) => {
+      if (!isVisible) return;
       const rect = container.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-      mouseX = x;
-      mouseY = y;
+      if (!rect.width || !rect.height) return;
+      mouseX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouseY = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
     };
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
 
-    window.addEventListener("mousemove", handleMouseMove);
-
-    // Resize handler
     const handleResize = () => {
       if (!container) return;
       const w = container.clientWidth || 280;
@@ -154,62 +226,60 @@ export function ThreeWoolBall({ onCanvasReady }: ThreeWoolBallProps) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      renderSingleFrame();
     };
-
     window.addEventListener("resize", handleResize);
 
-    // Animation Loop
-    let reqId: number;
-    let clock = 0;
-
-    const animate = () => {
-      reqId = requestAnimationFrame(animate);
-      clock += 0.007;
-
-      // Gentle organic idle float
-      tiltGroup.position.y = Math.sin(clock * 1.3) * 0.03;
-
-      // Smooth mouse follow
-      targetRotX = mouseY * 0.16;
-      targetRotY = mouseX * 0.22;
-      tiltGroup.rotation.x += (targetRotX - tiltGroup.rotation.x) * 0.05;
-      tiltGroup.rotation.y += (targetRotY - tiltGroup.rotation.y) * 0.05 + 0.0004;
-
-      renderer.render(scene, camera);
-    };
-
-    animate();
-
     return () => {
+      disposed = true;
+      stopLoop();
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("resize", handleResize);
-      cancelAnimationFrame(reqId);
+
+      if (loadedModel) {
+        loadedModel.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = child as THREE.Mesh;
+            m.geometry?.dispose();
+            const mats = Array.isArray(m.material) ? m.material : [m.material];
+            mats.forEach((mat) => mat?.dispose?.());
+          }
+        });
+      }
       if (renderer.domElement && container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
       renderer.dispose();
     };
-  }, [onCanvasReady]);
+  }, [onCanvasReady, reducedMotion]);
 
-  if (!hasWebGL) {
-    return (
-      <div className="relative w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 flex items-center justify-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/wool-ball.svg"
-          alt="Artisanal Wool Ball"
-          className="w-full h-full object-contain"
-        />
-      </div>
-    );
-  }
+  const showStaticFallback = reducedMotion || !hasWebGL || loadFailed;
 
   return (
     <div
-      ref={mountRef}
-      className={`relative w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 flex items-center justify-center select-none cursor-pointer transition-opacity duration-500 ${
-        modelLoaded ? "opacity-100" : "opacity-90"
-      }`}
-    />
+      ref={wrapperRef}
+      className="relative w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 flex items-center justify-center select-none cursor-pointer"
+    >
+      {/* Same-size SVG poster rendered immediately until the first 3D frame is painted (and kept for reduced motion or failed WebGL) */}
+      {(!firstFrameReady || showStaticFallback) && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src="/assets/wool-ball.svg"
+          alt="Artisanal Wool Ball"
+          className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+        />
+      )}
+
+      {!showStaticFallback && (
+        <div
+          ref={mountRef}
+          className={`w-full h-full flex items-center justify-center transition-opacity duration-300 ${
+            firstFrameReady ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+    </div>
   );
 }

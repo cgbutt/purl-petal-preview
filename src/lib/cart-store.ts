@@ -1,5 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import {
+  FREE_SHIPPING_THRESHOLD_PAISE,
+  STANDARD_SHIPPING_FEE_PAISE,
+  calculateShippingFeePaise,
+} from "./shipping-rules";
+
+export { FREE_SHIPPING_THRESHOLD_PAISE, STANDARD_SHIPPING_FEE_PAISE };
 
 export interface CartItem {
   id: string; // productId + (variantId || 'default')
@@ -45,9 +52,6 @@ interface CartStore {
   getTotal: () => number;
   getItemCount: () => number;
 }
-
-export const FREE_SHIPPING_THRESHOLD_PAISE = 99900; // ₹999
-export const STANDARD_SHIPPING_FEE_PAISE = 7900; // ₹79
 
 export const useCartStore = create<CartStore>()(
   persist(
@@ -125,11 +129,11 @@ export const useCartStore = create<CartStore>()(
 
       getShippingFee: () => {
         const subtotal = get().getSubtotal();
-        if (subtotal === 0) return 0;
         const coupon = get().coupon;
-        if (coupon?.freeShipping) return 0;
-        if (subtotal >= FREE_SHIPPING_THRESHOLD_PAISE) return 0;
-        return STANDARD_SHIPPING_FEE_PAISE;
+        return calculateShippingFeePaise({
+          subtotalPaise: subtotal,
+          hasFreeShippingCoupon: Boolean(coupon?.freeShipping),
+        });
       },
 
       getTotal: () => {

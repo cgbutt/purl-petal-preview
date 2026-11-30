@@ -80,6 +80,34 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
 
       // Scroll timeline: ball starts below headline, then visibly rises in front of the words
       // with buttery smooth 0.6s scrub interpolation (eliminates discrete wheel stutter)
+      let tickerActive = false;
+
+      const tickerCallback = () => {
+        if (!canvasContainer) return;
+
+        currentBlur += (targetBlur - currentBlur) * 0.08;
+        targetBlur *= 0.80;
+
+        const rounded = Math.round(currentBlur * 10) / 10;
+
+        if (Math.abs(rounded - lastAppliedBlur) >= 0.05) {
+          lastAppliedBlur = rounded;
+          canvasContainer.style.filter = rounded > 0.1 ? `blur(${rounded}px)` : "none";
+        }
+
+        // Automatically detach blur ticker when scroll stops cleanly so zero idle/offscreen work runs
+        if (targetBlur < 0.02 && currentBlur < 0.05) {
+          targetBlur = 0;
+          currentBlur = 0;
+          if (lastAppliedBlur !== 0) {
+            lastAppliedBlur = 0;
+            canvasContainer.style.filter = "none";
+          }
+          gsap.ticker.remove(tickerCallback);
+          tickerActive = false;
+        }
+      };
+
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -90,9 +118,12 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
           invalidateOnRefresh: true,
           onRefresh: measureLayout,
           onUpdate: (self) => {
-            // Reduced blur ceiling (1.2px max) — enough to feel cinematic, cheap to composite
             const velocity = Math.abs(self.getVelocity());
             targetBlur = Math.min(velocity / 700, 1.2);
+            if (!tickerActive && targetBlur > 0.05) {
+              tickerActive = true;
+              gsap.ticker.add(tickerCallback);
+            }
           },
         },
       });
@@ -134,34 +165,10 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
       // 4. Contact shadow fades as ball lifts
       tl.to(shadowRef.current, { opacity: 0, duration: 0.25 }, 0);
 
-      // Ticker for smooth motion blur — only writes style when value meaningfully changes
-      // Skipping redundant writes is the #1 FPS fix: style.filter on a canvas forces compositing
-      const tickerCallback = () => {
-        if (!canvasContainer) return;
-
-        // Gentle lerp — lower factor = silkier ease-in/ease-out
-        currentBlur += (targetBlur - currentBlur) * 0.08;
-        // Fast natural decay so blur clears quickly when scroll stops
-        targetBlur *= 0.80;
-
-        // Round to 1 decimal to skip micro-updates that don't visually change anything
-        const rounded = Math.round(currentBlur * 10) / 10;
-
-        // Guard: skip the style write entirely if nothing changed — saves a compositing pass
-        if (Math.abs(rounded - lastAppliedBlur) < 0.05) return;
-        lastAppliedBlur = rounded;
-
-        if (rounded > 0.1) {
-          canvasContainer.style.filter = `blur(${rounded}px)`;
-        } else {
-          canvasContainer.style.filter = "none";
-        }
-      };
-
-      gsap.ticker.add(tickerCallback);
-
       return () => {
-        gsap.ticker.remove(tickerCallback);
+        if (tickerActive) {
+          gsap.ticker.remove(tickerCallback);
+        }
       };
     }, containerRef);
 
@@ -236,7 +243,7 @@ export function WoolBallHero({ onScrollToCatalogue }: WoolBallHeroProps) {
             ref={ballCanvasContainerRef}
             className="relative z-10 w-full h-full flex items-center justify-center will-change-transform"
           >
-            <ThreeWoolBall onCanvasReady={handleCanvasReady} />
+            <ThreeWoolBall reducedMotion={reducedMotion} onCanvasReady={handleCanvasReady} />
           </div>
 
           {/* Soft Contact Shadow Under Ball */}

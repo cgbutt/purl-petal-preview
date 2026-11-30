@@ -4,33 +4,39 @@ import { prisma } from "@/lib/prisma";
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const query = searchParams.get("q") || "";
+    const rawQuery = searchParams.get("q")?.trim() || "";
 
-    if (!query.trim()) {
+    if (!rawQuery) {
       return NextResponse.json({ products: [] });
     }
 
-    const products = await prisma.product.findMany({
+    const qLower = rawQuery.toLowerCase();
+
+    // Portable case-insensitive match across SQLite and PostgreSQL
+    const candidates = await prisma.product.findMany({
       where: {
         isArchived: false,
         isPublished: true,
-        OR: [
-          { title: { contains: query } },
-          { description: { contains: query } },
-          { shortDescription: { contains: query } },
-        ],
       },
-      take: 8,
+      orderBy: [{ isFeatured: "desc" }, { isBestseller: "desc" }, { createdAt: "desc" }],
       include: {
         category: true,
         images: {
-          where: { isPrimary: true },
+          orderBy: { displayOrder: "asc" },
           take: 1,
         },
       },
     });
 
-    const formatted = products.map((p) => ({
+    const filtered = candidates
+      .filter((p) => {
+        if (qLower === "under500") return p.pricePaise <= 50000;
+        const haystack = `${p.title} ${p.shortDescription || ""} ${p.description} ${p.category?.name || ""}`.toLowerCase();
+        return haystack.includes(qLower);
+      })
+      .slice(0, 8);
+
+    const formatted = filtered.map((p) => ({
       id: p.id,
       name: p.title,
       slug: p.slug,
@@ -45,4 +51,3 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ products: [] }, { status: 500 });
   }
 }
-

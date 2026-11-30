@@ -127,7 +127,7 @@ export default function CartPage() {
                 <div className="flex items-center justify-between text-xs text-charcoal mb-2">
                   <span className="flex items-center space-x-1.5 font-medium">
                     <Sparkles className="w-3.5 h-3.5 text-brand-red" />
-                    {remainingForFreeShipping === 0 ? (
+                    {remainingForFreeShipping === 0 || coupon?.freeShipping ? (
                       <span className="text-brand-red font-semibold">
                         You unlocked complimentary domestic shipping!
                       </span>

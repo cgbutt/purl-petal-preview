@@ -44,7 +44,6 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const [selectedVariant, setSelectedVariant] = useState<ProductVariantData | null>(
     product.variants?.[0] || null
   );
-  const [isHovered, setIsHovered] = useState(false);
   const [addedRecently, setAddedRecently] = useState(false);
 
   const addItem = useCartStore((s) => s.addItem);
@@ -88,11 +87,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   };
 
   return (
-    <div
-      className="group flex flex-col justify-between transition-all duration-300"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
+    <div className="group flex flex-col justify-between transition-all duration-300">
       {/* Top Image Area */}
       <div className="relative aspect-square w-full bg-brand-neutral rounded-[16px] overflow-hidden border border-brand-border/60 transition-shadow duration-300 group-hover:shadow-card">
         <Link href={`/product/${product.slug}`} className="block w-full h-full">
@@ -143,8 +138,8 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           />
         </button>
 
-        {/* Quick Add Overlay on Hover */}
-        <div className="absolute inset-x-3 bottom-3 z-10 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
+        {/* Quick Add Overlay: hover on fine pointer (mouse) + focus-within on Quick Add itself (keyboard Tab), so image taps never retarget */}
+        <div className="absolute inset-x-3 bottom-3 z-10 opacity-0 pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-all duration-300 transform translate-y-2 [@media(hover:hover)]:group-hover:translate-y-0 focus-within:translate-y-0">
           <button
             type="button"
             onClick={handleQuickAdd}
@@ -183,8 +178,14 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           </span>
 
           {/* Title */}
-          <h3 className="font-serif text-base sm:text-lg text-charcoal hover:text-brand-red transition-colors leading-snug line-clamp-1 mt-0.5">
-            <Link href={`/product/${product.slug}`}>{product.title}</Link>
+          <h3 className="font-serif text-base sm:text-lg text-charcoal hover:text-brand-red transition-colors leading-snug mt-0.5">
+            <Link
+              href={`/product/${product.slug}`}
+              scroll={true}
+              className="block line-clamp-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red rounded-xs"
+            >
+              {product.title}
+            </Link>
           </h3>
         </div>
 

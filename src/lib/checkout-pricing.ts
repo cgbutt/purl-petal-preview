@@ -1,7 +1,12 @@
 import { prisma } from "@/lib/prisma";
+import {
+  FREE_SHIPPING_THRESHOLD_PAISE,
+  STANDARD_SHIPPING_FEE_PAISE,
+  calculateShippingFeePaise,
+} from "@/lib/shipping-rules";
 
-export const DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE = 99900;
-export const DEFAULT_STANDARD_SHIPPING_FEE_PAISE = 7900;
+export const DEFAULT_FREE_SHIPPING_THRESHOLD_PAISE = FREE_SHIPPING_THRESHOLD_PAISE;
+export const DEFAULT_STANDARD_SHIPPING_FEE_PAISE = STANDARD_SHIPPING_FEE_PAISE;
 
 export interface CartItemInput {
   productId: string;
@@ -216,8 +221,12 @@ export async function calculateCheckoutQuote(params: {
   }
 
   const { standardShippingFeePaise, freeShippingThresholdPaise } = await getShippingSettings();
-  const shippingFeePaise =
-    subtotalPaise >= freeShippingThresholdPaise || freeShipping ? 0 : standardShippingFeePaise;
+  const shippingFeePaise = calculateShippingFeePaise({
+    subtotalPaise,
+    hasFreeShippingCoupon: freeShipping,
+    thresholdPaise: freeShippingThresholdPaise,
+    standardFeePaise: standardShippingFeePaise,
+  });
 
   const totalPaise = Math.max(0, subtotalPaise - discountPaise + shippingFeePaise);
 

@@ -127,12 +127,45 @@ export async function clearLoginRateLimit(identifier: string): Promise<void> {
   await prisma.loginRateLimit.delete({ where: { key } }).catch(() => {});
 }
 
-export async function setAdminSessionCookie() {
+export function verifySameOriginMutation(req?: NextRequest): boolean {
+  if (!req) return true;
+  const method = req.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return true;
+
+  const origin = req.headers.get("origin");
+  if (!origin) return true; // Non-CORS / test requests without Origin
+
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const requestHost = (
+      req.headers.get("x-forwarded-host") ||
+      req.headers.get("host") ||
+      req.nextUrl.host
+    )
+      .split(",")[0]
+      .trim()
+      .toLowerCase();
+    const appHost = process.env.NEXT_PUBLIC_APP_URL
+      ? new URL(process.env.NEXT_PUBLIC_APP_URL).host.toLowerCase()
+      : null;
+
+    return originHost === requestHost || (appHost !== null && originHost === appHost);
+  } catch {
+    return false;
+  }
+}
+
+export async function setAdminSessionCookie(req?: NextRequest) {
   const token = await signAdminSessionToken(60 * 60 * 24);
   const cookieStore = await cookies();
+  const isHttps =
+    req?.headers.get("x-forwarded-proto") === "https" ||
+    req?.nextUrl.protocol === "https:" ||
+    (process.env.NODE_ENV === "production" && !req);
+
   cookieStore.set(ADMIN_COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24, // 24 hours
@@ -160,6 +193,13 @@ export async function isAuthenticatedAdmin(req?: NextRequest): Promise<boolean> 
 }
 
 export async function requireAdminApi(req?: NextRequest): Promise<NextResponse | null> {
+  if (req && !verifySameOriginMutation(req)) {
+    return NextResponse.json(
+      { success: false, error: "Cross-site state-changing request rejected (CSRF guard)." },
+      { status: 403 }
+    );
+  }
+
   const authed = await isAuthenticatedAdmin(req);
   if (!authed) {
     return NextResponse.json(

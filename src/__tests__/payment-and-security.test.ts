@@ -9,6 +9,8 @@ import {
   signAdminSessionToken,
   verifyAdminSessionToken,
 } from "../lib/session-token";
+import { verifySameOriginMutation } from "../lib/admin-auth";
+import { NextRequest } from "next/server";
 
 describe("Razorpay Cryptographic Verification & Auth Tokens", () => {
   const prevEnv = { ...process.env };
@@ -78,5 +80,19 @@ describe("Razorpay Cryptographic Verification & Auth Tokens", () => {
     const expired = await signAdminSessionToken(-10);
     expect(await verifyAdminSessionToken(expired)).toBeNull();
     expect(await verifyAdminSessionToken(`${token}tamper`)).toBeNull();
+  });
+
+  it("blocks cross-site state-changing requests via CSRF Origin verification", () => {
+    const sameOriginReq = new NextRequest("http://localhost:3000/api/admin/products", {
+      method: "POST",
+      headers: { host: "localhost:3000", origin: "http://localhost:3000" },
+    });
+    expect(verifySameOriginMutation(sameOriginReq)).toBe(true);
+
+    const crossSiteReq = new NextRequest("http://localhost:3000/api/admin/products", {
+      method: "POST",
+      headers: { host: "localhost:3000", origin: "https://attacker.example" },
+    });
+    expect(verifySameOriginMutation(crossSiteReq)).toBe(false);
   });
 });

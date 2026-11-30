@@ -8,10 +8,17 @@ import {
   isAdminAuthConfigured,
   recordFailedLoginAttempt,
   setAdminSessionCookie,
+  verifySameOriginMutation,
 } from "@/lib/admin-auth";
 
 export async function POST(req: NextRequest) {
   try {
+    if (!verifySameOriginMutation(req)) {
+      return NextResponse.json(
+        { success: false, error: "Cross-site login attempt rejected (CSRF guard)." },
+        { status: 403 }
+      );
+    }
     if (!isAdminAuthConfigured()) {
       return NextResponse.json(
         {
@@ -53,7 +60,7 @@ export async function POST(req: NextRequest) {
     }
 
     await clearLoginRateLimit(ip);
-    await setAdminSessionCookie();
+    await setAdminSessionCookie(req);
 
     return NextResponse.json({ success: true, message: "Admin authenticated." });
   } catch (err: any) {
@@ -65,7 +72,10 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  if (!verifySameOriginMutation(req)) {
+    return NextResponse.json({ success: false, error: "CSRF guard rejected request." }, { status: 403 });
+  }
   await clearAdminSessionCookie();
   return NextResponse.json({ success: true });
 }

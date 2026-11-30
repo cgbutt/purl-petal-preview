@@ -21,7 +21,7 @@ export default function ShippingPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif text-lg text-charcoal font-medium">2. Shipping Charges &amp; Free Shipping</h2>
             <p>
-              Standard courier shipping is charged at a flat fee of ₹79.00 on orders below ₹999.00. Orders totaling ₹999.00 or higher automatically receive complimentary domestic express shipping.
+              Standard courier shipping is charged at a flat fee of ₹79.00 on orders with a bag subtotal below ₹999.00. Orders with a bag subtotal of ₹999.00 or higher (or an eligible free-shipping coupon) automatically receive complimentary domestic shipping.
             </p>
           </section>
 
