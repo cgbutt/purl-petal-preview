@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { WOOL_BALL_POSTER_DATA_URI } from "@/lib/wool-ball-poster-data";
 
 interface ThreeWoolBallProps {
   reducedMotion?: boolean;
@@ -11,6 +12,25 @@ interface ThreeWoolBallProps {
     camera: THREE.PerspectiveCamera,
     renderer: THREE.WebGLRenderer
   ) => void;
+}
+
+/**
+ * Fully opaque, synchronous inline WebP poster matching frame 0 of wool_ball.glb.
+ * Embedded directly in SSR HTML so the ball never flashes missing behind the thread & shadow
+ * even on cache-disabled throttled connections, reduced motion, or WebGL/GLB failure.
+ */
+export function WoolBallInlinePoster({ className = "" }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={WOOL_BALL_POSTER_DATA_URI}
+      alt="Artisanal Wool Ball"
+      width={280}
+      height={280}
+      decoding="sync"
+      className={`w-full h-full object-contain pointer-events-none select-none ${className}`}
+    />
+  );
 }
 
 export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoolBallProps) {
@@ -25,7 +45,6 @@ export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoo
       return;
     }
 
-    // Check WebGL availability cleanly before initializing Three.js
     try {
       const testCanvas = document.createElement("canvas");
       const gl = testCanvas.getContext("webgl") || testCanvas.getContext("experimental-webgl");
@@ -59,7 +78,6 @@ export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoo
     camera.position.set(0, 0, 6.2);
 
     renderer.setSize(width, height);
-    // Cap pixel ratio at 1.5 to reduce mobile fragment cost while retaining crisp edges
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
@@ -72,8 +90,7 @@ export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoo
     const tiltGroup = new THREE.Group();
     scrollGroup.add(tiltGroup);
 
-    const ambientLight = new THREE.AmbientLight(0xfff6f6, 1.4);
-    scene.add(ambientLight);
+    scene.add(new THREE.AmbientLight(0xfff6f6, 1.4));
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
     keyLight.position.set(3.5, 4.5, 4.5);
@@ -92,6 +109,7 @@ export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoo
     let isModelReady = false;
     let loadedModel: THREE.Object3D | null = null;
     let reqId: number | null = null;
+    let firstFrameRafId: number | null = null;
     let clock = 0;
 
     let mouseX = 0;
@@ -132,8 +150,6 @@ export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoo
       reqId = requestAnimationFrame(animate);
     };
 
-    // Defer GLB parse until after hydration/idle frame on slower devices if available,
-    // keeping poster painted right away.
     const loader = new GLTFLoader();
     loader.load(
       "/models/wool_ball.glb",
@@ -170,14 +186,18 @@ export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoo
         tiltGroup.add(model);
         isModelReady = true;
 
-        // Paint the very first WebGL frame before swapping out the poster image
+        // Paint the first WebGL frame and wait until the compositor commits before hiding the opaque poster
         renderSingleFrame();
-        setFirstFrameReady(true);
-
         if (onCanvasReady) {
           onCanvasReady(scrollGroup, camera, renderer);
         }
         startLoop();
+
+        firstFrameRafId = requestAnimationFrame(() => {
+          if (!disposed) {
+            setFirstFrameReady(true);
+          }
+        });
       },
       undefined,
       (error) => {
@@ -202,11 +222,8 @@ export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoo
     observer.observe(wrapperRef.current);
 
     const handleVisibilityChange = () => {
-      if (document.hidden) {
-        stopLoop();
-      } else {
-        startLoop();
-      }
+      if (document.hidden) stopLoop();
+      else startLoop();
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
@@ -233,6 +250,7 @@ export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoo
     return () => {
       disposed = true;
       stopLoop();
+      if (firstFrameRafId !== null) cancelAnimationFrame(firstFrameRafId);
       observer.disconnect();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("mousemove", handleMouseMove);
@@ -262,22 +280,16 @@ export function ThreeWoolBall({ reducedMotion = false, onCanvasReady }: ThreeWoo
       ref={wrapperRef}
       className="relative w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 flex items-center justify-center select-none cursor-pointer"
     >
-      {/* Same-size SVG poster rendered immediately until the first 3D frame is painted (and kept for reduced motion or failed WebGL) */}
+      {/* Fully opaque same-size inline poster kept visible until first WebGL frame commits (zero network flash) */}
       {(!firstFrameReady || showStaticFallback) && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src="/assets/wool-ball.svg"
-          alt="Artisanal Wool Ball"
-          className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-        />
+        <WoolBallInlinePoster className="absolute inset-0 z-10" />
       )}
 
       {!showStaticFallback && (
         <div
           ref={mountRef}
-          className={`w-full h-full flex items-center justify-center transition-opacity duration-300 ${
-            firstFrameReady ? "opacity-100" : "opacity-0"
-          }`}
+          className={`w-full h-full flex items-center justify-center ${firstFrameReady ? "opacity-100" : "opacity-0"
+            }`}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { WoolBallHero } from "@/components/home/WoolBallHero";
+import { PreRenderedWoolBallHero } from "@/components/home/PreRenderedWoolBallHero";
 import { ProductCatalogue } from "@/components/catalogue/ProductCatalogue";
 
 export const revalidate = 0;
@@ -25,8 +25,8 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-cream">
-      {/* Signature 3D Wool Ball Hero with GSAP ScrollTrigger Scrub */}
-      <WoolBallHero />
+      {/* Signature Pre-Rendered Wool Ball Hero with GSAP ScrollTrigger Scrub */}
+      <PreRenderedWoolBallHero />
 
       {/* The Product Catalogue Section (Immediately Accessible) */}
       <ProductCatalogue initialProducts={products as any} initialCategories={categories} />
