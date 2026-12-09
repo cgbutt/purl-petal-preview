@@ -16,6 +16,7 @@ const cspReportOnlyDirectives = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   eslint: {
     ignoreDuringBuilds: true,
   },

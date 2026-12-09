@@ -14,7 +14,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="font-serif text-lg text-charcoal font-medium">1. Agreement to Terms</h2>
             <p>
-              By accessing the purl &amp; petal boutique and placing guest orders, you agree to these operational terms and guidelines.
+              By accessing the Nani Ki Dukaan boutique and placing guest orders, you agree to these operational terms and guidelines.
             </p>
           </section>
 

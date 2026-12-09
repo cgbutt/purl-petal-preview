@@ -115,11 +115,11 @@ export function CartDrawer() {
       />
 
       {/* Drawer */}
-      <div className="relative w-full max-w-md bg-cream h-full shadow-drawer flex flex-col z-10 animate-in slide-in-from-right duration-300 border-l border-brand-border">
+      <div className="nani-bag relative w-full max-w-md bg-cream h-full min-h-0 flex flex-col z-10 animate-in slide-in-from-right duration-300 border-l border-brand-border">
         {/* Header */}
-        <div className="p-6 border-b border-brand-border flex items-center justify-between">
+        <div className="nani-bag-header px-5 py-4 border-b border-brand-border flex items-center justify-between">
           <div>
-            <h2 className="font-serif text-2xl text-charcoal">Your Bag</h2>
+            <h2 className="font-sans font-extrabold text-2xl text-charcoal">Your Bag</h2>
             <p className="text-xs text-charcoal-muted mt-0.5">
               {itemCount} {itemCount === 1 ? "creation" : "creations"}
             </p>
@@ -127,7 +127,7 @@ export function CartDrawer() {
           <button
             type="button"
             onClick={closeCart}
-            className="p-2 text-charcoal hover:text-brand-red transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-charcoal hover:text-brand-red transition-colors"
             aria-label="Close bag"
           >
             <X className="w-5 h-5 stroke-[1.5]" />

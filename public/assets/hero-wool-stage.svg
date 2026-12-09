@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" fill="none">
+  <defs>
+    <radialGradient id="stageGlow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#F7F4EF" />
+      <stop offset="70%" stop-color="#F0EFED" />
+      <stop offset="100%" stop-color="#EAE7E1" />
+    </radialGradient>
+    <radialGradient id="yarnBody" cx="42%" cy="35%" r="58%">
+      <stop offset="0%" stop-color="#D9323E" />
+      <stop offset="55%" stop-color="#B51F2A" />
+      <stop offset="100%" stop-color="#7E111B" />
+    </radialGradient>
+    <filter id="ballShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#252421" flood-opacity="0.14" />
+    </filter>
+  </defs>
+
+  <!-- Soft Studio Stage -->
+  <rect width="1280" height="380" rx="16" fill="url(#stageGlow)" />
+
+  <!-- Wide Left Botanical Cotton Stem & Trailing Yarn -->
+  <g opacity="0.9" transform="translate(36, 74)">
+    <path d="M24 260 C110 250, 210 215, 290 190" stroke="#B51F2A" stroke-width="2.5" stroke-linecap="round" opacity="0.55" />
+    <path d="M90 230 C86 165, 92 105, 110 42" stroke="#4D6646" stroke-width="4" stroke-linecap="round" />
+    <path d="M93 155 C65 138, 48 118, 45 96 C68 102, 84 120, 93 145 Z" fill="#5D7353" />
+    <path d="M97 125 C125 110, 146 92, 152 72 C128 76, 110 95, 97 118 Z" fill="#6F8663" />
+    <circle cx="112" cy="40" r="24" fill="#B51F2A" />
+    <circle cx="102" cy="34" r="14" fill="#CE2A37" />
+    <path d="M98 34 C106 24, 122 28, 124 40 C116 48, 102 46, 98 34 Z" fill="#E34B56" opacity="0.6" />
+  </g>
+
+  <!-- Wide Right Botanical Cotton Stem & Trailing Yarn -->
+  <g opacity="0.9" transform="translate(1040, 82)">
+    <path d="M196 250 C110 238, 10 205, -70 185" stroke="#B51F2A" stroke-width="2.5" stroke-linecap="round" opacity="0.55" />
+    <path d="M95 220 C98 158, 92 100, 76 42" stroke="#4D6646" stroke-width="4" stroke-linecap="round" />
+    <path d="M92 145 C118 128, 136 108, 140 86 C116 92, 100 112, 92 135 Z" fill="#5D7353" />
+    <path d="M88 115 C62 102, 42 84, 38 64 C62 68, 78 86, 88 108 Z" fill="#6F8663" />
+    <circle cx="76" cy="40" r="22" fill="#E8A598" />
+    <circle cx="84" cy="34" r="13" fill="#F2BEB4" />
+    <circle cx="72" cy="38" r="7" fill="#FCFBF9" opacity="0.6" />
+  </g>
+
+  <!-- Ground Shadow -->
+  <ellipse cx="640" cy="306" rx="115" ry="13" fill="#252421" opacity="0.14" />
+
+  <!-- Hanging Crimson Yarn Thread -->
+  <path
+    d="M668 268 C678 296, 616 312, 636 336 C654 356, 626 368, 642 378"
+    stroke="#B51F2A"
+    stroke-width="3.5"
+    stroke-linecap="round"
+    fill="none"
+  />
+
+  <!-- Central Crimson Combed-Cotton Wool Ball -->
+  <g filter="url(#ballShadow)">
+    <circle cx="640" cy="176" r="118" fill="url(#yarnBody)" />
+
+    <!-- Layered Yarn Strands for Hand-Wound Texture -->
+    <g stroke="#7A1019" stroke-width="2.4" stroke-linecap="round" opacity="0.45">
+      <path d="M542 132 C590 92, 690 92, 738 132" />
+      <path d="M528 164 C586 122, 694 122, 752 164" />
+      <path d="M526 196 C586 154, 694 154, 754 196" />
+      <path d="M538 228 C592 190, 688 190, 742 228" />
+      <path d="M578 76 C546 130, 546 222, 578 276" />
+      <path d="M616 62 C586 124, 586 228, 616 290" />
+      <path d="M664 62 C694 124, 694 228, 664 290" />
+      <path d="M702 76 C734 130, 734 222, 702 276" />
+    </g>
+
+    <!-- Highlighted Cotton Plies -->
+    <g stroke="#E55863" stroke-width="2.2" stroke-linecap="round" opacity="0.55">
+      <path d="M556 116 C600 84, 678 84, 720 116" />
+      <path d="M538 148 C592 112, 688 112, 742 148" />
+      <path d="M534 182 C592 144, 688 144, 746 182" />
+      <path d="M600 72 C572 130, 572 220, 600 280" />
+      <path d="M642 60 C622 126, 622 226, 642 292" />
+    </g>
+
+    <!-- Specular Soft Yarn Rim -->
+    <circle cx="604" cy="126" r="52" fill="#FFFFFF" opacity="0.06" />
+  </g>
+</svg>

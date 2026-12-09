@@ -3,7 +3,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { SlidersHorizontal, Grid2X2, Grid3X3, LayoutGrid, X, RotateCcw } from "lucide-react";
 import { ProductCard, ProductData } from "./ProductCard";
-import { BestsellersRail } from "./BestsellersRail";
 
 interface ProductCatalogueProps {
   initialProducts: ProductData[];
@@ -143,28 +142,20 @@ export function ProductCatalogue({
   };
 
   return (
-    <section id="catalogue-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-14">
-      {/* Dedicated Horizontal Scrolling Bestsellers Showcase */}
-      {selectedCategory === "all" && (
-        <>
-          <BestsellersRail products={initialProducts} />
-          <div className="hairline mb-12" />
-        </>
-      )}
-
+    <section id="catalogue-section" className="wrap pt-2 sm:pt-4 pb-14">
       {/* Category Pills Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-8 border-b border-brand-border gap-4">
         {/* Horizontal Category Nav */}
-        <div className="flex items-center space-x-2 overflow-x-auto no-scrollbar py-1">
+        <div className="flex flex-wrap items-center gap-2 py-1">
           {categories.map((cat) => (
             <button
               key={cat.slug}
               type="button"
               onClick={() => handleSelectCategory(cat.slug)}
-              className={`px-4 py-2 text-xs uppercase tracking-[0.12em] font-sans rounded-full whitespace-nowrap transition-all duration-200 ${
+              className={`min-h-[44px] px-5 py-2 text-[14px] font-sans rounded-full whitespace-nowrap transition-colors border ${
                 selectedCategory === cat.slug
-                  ? "bg-charcoal text-cream font-medium"
-                  : "bg-brand-neutral/70 hover:bg-brand-neutral text-charcoal border border-transparent"
+                  ? "bg-charcoal text-cream border-charcoal font-medium"
+                  : "bg-cream hover:bg-brand-neutral text-charcoal border-charcoal/25"
               }`}
             >
               {cat.label}
@@ -173,26 +164,26 @@ export function ProductCatalogue({
         </div>
 
         {/* Live Product Counter */}
-        <div className="text-xs text-charcoal-muted font-sans shrink-0">
+        <div className="text-[14px] text-charcoal-muted font-sans shrink-0">
           Showing <span className="font-medium text-charcoal">{filteredProducts.length}</span> creations
         </div>
       </div>
 
       {/* Control Bar: Filters, Sorting, and Desktop Grid Selectors */}
-      <div className="py-6 flex flex-wrap items-center justify-between gap-4 text-xs font-sans border-b border-brand-border-subtle">
+      <div className="py-6 flex flex-wrap items-center justify-between gap-4 text-[14px] font-sans border-b border-brand-border-subtle">
         {/* Left: Filter Toggle & Active tags */}
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setFilterDrawerOpen(!filterDrawerOpen)}
-            className={`flex items-center space-x-2 px-3 py-1.5 border rounded-md transition-colors ${
+            className={`min-h-[44px] flex items-center gap-2 px-5 py-2 border rounded-full transition-colors ${
               filterDrawerOpen || hasActiveFilters
-                ? "border-charcoal bg-brand-neutral text-charcoal"
-                : "border-brand-border text-charcoal-muted hover:border-charcoal"
+                ? "border-charcoal bg-charcoal text-cream font-medium"
+                : "border-charcoal/25 bg-cream text-charcoal hover:border-charcoal"
             }`}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span className="uppercase tracking-wider">Filters</span>
+            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+            <span>Filters</span>
             {hasActiveFilters && (
               <span className="w-2 h-2 rounded-full bg-brand-red inline-block" />
             )}
@@ -202,25 +193,29 @@ export function ProductCatalogue({
             <button
               type="button"
               onClick={resetFilters}
-              className="flex items-center space-x-1 text-charcoal-muted hover:text-brand-red transition-colors"
+              className="min-h-[44px] px-3 flex items-center gap-1 text-charcoal-muted hover:text-brand-red transition-colors"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reset</span>
             </button>
           )}
         </div>
 
         {/* Right: Sorting and Grid Switcher */}
-        <div className="flex items-center space-x-4 sm:space-x-6">
+        <div className="flex items-center gap-4 sm:gap-6">
           {/* Sort By Dropdown */}
-          <div className="flex items-center space-x-2">
-            <span className="text-charcoal-muted uppercase tracking-wider text-[11px] hidden sm:inline">
-              Sort:
-            </span>
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="catalogue-sort-select"
+              className="text-charcoal-muted text-[14px] font-medium"
+            >
+              Sort
+            </label>
             <select
+              id="catalogue-sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="bg-transparent border border-brand-border px-2.5 py-1.5 rounded-md text-xs text-charcoal focus:outline-none focus:border-charcoal"
+              className="min-h-[44px] bg-cream border border-charcoal/25 px-3 py-1.5 rounded-full text-[14px] text-charcoal focus:outline-none focus:border-charcoal"
             >
               <option value="featured">Featured</option>
               <option value="bestselling">Bestselling</option>

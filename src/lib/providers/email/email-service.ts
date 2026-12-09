@@ -90,16 +90,16 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
     : `${appUrl}/admin/orders`;
 
   const header = `
-    <div style="font-family: 'Cormorant Garamond', Georgia, serif; text-align: center; padding: 28px 0; border-bottom: 1px solid #E7E5E0; background: #FCFBF9;">
-      <h1 style="color: #8B1E36; font-size: 28px; margin: 0; font-weight: 500; letter-spacing: -0.3px;">Purl &amp; Petal</h1>
+    <div style="font-family: 'Cormorant Garamond', Georgia, serif; text-align: center; padding: 28px 0; border-bottom: 1px solid #E7E5E0; background: #FAEED8;">
+      <h1 style="color: #852F27; font-size: 28px; margin: 0; font-weight: 500; letter-spacing: -0.3px;">Nani Ki Dukaan</h1>
       <p style="color: #6E6B65; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; margin-top: 6px; font-family: -apple-system, sans-serif;">Handcrafted Crochet Atelier &bull; India</p>
     </div>
   `;
 
   const footer = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; padding: 24px; border-top: 1px solid #E7E5E0; color: #96928B; font-size: 11px; background: #FCFBF9;">
-      <p style="margin: 0 0 4px 0;">Questions? Reply to this email or visit <a href="${trackLink}" style="color: #8B1E36;">your order tracker</a>.</p>
-      <p style="margin: 0; font-style: italic;">Made Slowly. Loved Forever. — Purl &amp; Petal</p>
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; padding: 24px; border-top: 1px solid #E7E5E0; color: #96928B; font-size: 11px; background: #FAEED8;">
+      <p style="margin: 0 0 4px 0;">Questions? Reply to this email or visit <a href="${trackLink}" style="color: #852F27;">your order tracker</a>.</p>
+      <p style="margin: 0; font-style: italic;">Made Slowly. Loved Forever. — Nani Ki Dukaan</p>
     </div>
   `;
 
@@ -113,7 +113,7 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
           ${i.variantName ? `<span style="color:#6E6B65;"> (${escapeHtml(i.variantName)})</span>` : ""}
           &times; ${i.quantity}
           ${i.isMadeToOrder
-            ? `<br/><span style="font-size: 11px; color: #8B1E36;">Made to Order (${i.productionDays || 3} business days crafting)</span>`
+            ? `<br/><span style="font-size: 11px; color: #852F27;">Made to Order (${i.productionDays || 3} business days crafting)</span>`
             : `<br/><span style="font-size: 11px; color: #1e5e2e;">Ready to Ship</span>`
           }
         </div>
@@ -129,12 +129,12 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
         : `Ready-to-ship piece(s) dispatch within 1–2 business days, with ~${data.estimatedTransitDays || 4} business days courier transit.`;
 
     return {
-      subject: `Order Confirmed #${data.orderNumber} — Purl & Petal`,
+      subject: `Order Confirmed #${data.orderNumber} — Nani Ki Dukaan`,
       html: `
         <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #E7E5E0; border-radius: 8px; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
           ${header}
           <div style="padding: 32px 28px; color: #252421;">
-            <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: normal; margin-top: 0; color: #8B1E36;">Thank you for your order</h2>
+            <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: normal; margin-top: 0; color: #852F27;">Thank you for your order</h2>
             <p style="font-size: 13px; line-height: 1.6; color: #6E6B65;">
               Dear ${escapeHtml(data.recipientName || "Patron")},<br/>
               We have verified your payment of <strong>${formatINR(data.totalPaise)}</strong> for order <strong>#${escapeHtml(data.orderNumber)}</strong>.
@@ -151,23 +151,23 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
                   <span>Subtotal:</span><span>${formatINR(data.subtotalPaise ?? data.totalPaise)}</span>
                 </div>
                 ${data.discountPaise
-          ? `<div style="display: flex; justify-content: space-between; padding: 2px 0; color: #8B1E36;"><span>Discount:</span><span>-${formatINR(data.discountPaise)}</span></div>`
+          ? `<div style="display: flex; justify-content: space-between; padding: 2px 0; color: #852F27;"><span>Discount:</span><span>-${formatINR(data.discountPaise)}</span></div>`
           : ""
         }
                 <div style="display: flex; justify-content: space-between; padding: 2px 0;">
                   <span>Shipping:</span><span>${data.shippingFeePaise ? formatINR(data.shippingFeePaise) : "Complimentary"}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; padding: 8px 0 0 0; font-size: 15px; font-weight: bold; color: #252421; border-top: 1px solid #E7E5E0; margin-top: 6px;">
-                  <span>Total Paid:</span><span style="color: #8B1E36;">${formatINR(data.totalPaise)}</span>
+                  <span>Total Paid:</span><span style="color: #852F27;">${formatINR(data.totalPaise)}</span>
                 </div>
               </div>
             </div>
             ${data.giftMessage
-          ? `<div style="padding: 12px; background: #FCFBF9; border-left: 3px solid #8B1E36; font-size: 12px; margin-bottom: 18px;"><strong>Gift Note:</strong> &ldquo;${escapeHtml(data.giftMessage)}&rdquo;</div>`
+          ? `<div style="padding: 12px; background: #FAEED8; border-left: 3px solid #852F27; font-size: 12px; margin-bottom: 18px;"><strong>Gift Note:</strong> &ldquo;${escapeHtml(data.giftMessage)}&rdquo;</div>`
           : ""
         }
             <div style="text-align: center; margin-top: 24px;">
-              <a href="${trackLink}" style="display: inline-block; background: #252421; color: #FCFBF9; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase;">Track Your Order</a>
+              <a href="${trackLink}" style="display: inline-block; background: #252421; color: #FAEED8; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase;">Track Your Order</a>
             </div>
           </div>
           ${footer}
@@ -178,12 +178,12 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
 
   if (template === "SELLER_NEW_ORDER") {
     return {
-      subject: `[Action Required] New Paid Order #${data.orderNumber} (${formatINR(data.totalPaise)}) — Purl & Petal`,
+      subject: `[Action Required] New Paid Order #${data.orderNumber} (${formatINR(data.totalPaise)}) — Nani Ki Dukaan`,
       html: `
         <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #E7E5E0; border-radius: 8px; overflow: hidden; font-family: -apple-system, sans-serif;">
           ${header}
           <div style="padding: 28px; color: #252421;">
-            <h2 style="font-size: 20px; margin-top: 0; color: #8B1E36;">New Paid Order Ready for Fulfilment</h2>
+            <h2 style="font-size: 20px; margin-top: 0; color: #852F27;">New Paid Order Ready for Fulfilment</h2>
             ${data.stockWarning
           ? `<div style="background: #FFF3CD; border: 1px solid #FFE69C; color: #664D03; padding: 12px; border-radius: 6px; font-size: 12px; margin-bottom: 14px;"><strong>Attention:</strong> ${escapeHtml(data.stockWarning)}</div>`
           : ""
@@ -198,11 +198,11 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
               <strong style="font-size: 12px; text-transform: uppercase;">Items to Fulfil</strong>
               ${itemsHtml}
             </div>
-            <div style="padding: 12px; background: #FCFBF9; border: 1px solid #E7E5E0; border-radius: 6px; font-size: 12px; margin-bottom: 20px;">
+            <div style="padding: 12px; background: #FAEED8; border: 1px solid #E7E5E0; border-radius: 6px; font-size: 12px; margin-bottom: 20px;">
               <strong>Gift Note:</strong> ${data.giftMessage ? `&ldquo;${escapeHtml(data.giftMessage)}&rdquo;` : "<em>None</em>"}
             </div>
             <div style="text-align: center;">
-              <a href="${adminOrderLink}" style="display: inline-block; background: #8B1E36; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">Open Protected Admin Order</a>
+              <a href="${adminOrderLink}" style="display: inline-block; background: #852F27; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">Open Protected Admin Order</a>
             </div>
           </div>
           ${footer}
@@ -213,12 +213,12 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
 
   if (template === "SHIPPING_CONFIRMATION") {
     return {
-      subject: `Dispatched: Order #${data.orderNumber} is on its way — Purl & Petal`,
+      subject: `Dispatched: Order #${data.orderNumber} is on its way — Nani Ki Dukaan`,
       html: `
         <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #E7E5E0; border-radius: 8px; overflow: hidden; font-family: -apple-system, sans-serif;">
           ${header}
           <div style="padding: 32px 28px; color: #252421;">
-            <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: normal; margin-top: 0; color: #8B1E36;">Your parcel has been dispatched</h2>
+            <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: normal; margin-top: 0; color: #852F27;">Your parcel has been dispatched</h2>
             <p style="font-size: 13px; line-height: 1.6; color: #6E6B65;">
               Dear ${escapeHtml(data.recipientName || "Patron")},<br/>
               Order <strong>#${escapeHtml(data.orderNumber)}</strong> has been packed with archival tissue and handed over to <strong>${escapeHtml(data.carrier || "our courier partner")}</strong>.
@@ -229,12 +229,12 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
                 ${escapeHtml(data.carrier || "")} &bull; ${escapeHtml(data.trackingNumber || "")}
               </p>
               ${data.trackingUrl
-          ? `<p style="margin: 10px 0 0 0;"><a href="${escapeHtml(data.trackingUrl)}" style="color: #8B1E36; font-size: 12px;">Track directly on courier website &rarr;</a></p>`
+          ? `<p style="margin: 10px 0 0 0;"><a href="${escapeHtml(data.trackingUrl)}" style="color: #852F27; font-size: 12px;">Track directly on courier website &rarr;</a></p>`
           : ""
         }
             </div>
             <div style="text-align: center; margin-top: 20px;">
-              <a href="${trackLink}" style="display: inline-block; background: #252421; color: #FCFBF9; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">View Order Status</a>
+              <a href="${trackLink}" style="display: inline-block; background: #252421; color: #FAEED8; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">View Order Status</a>
             </div>
           </div>
           ${footer}
@@ -246,12 +246,12 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
   if (template === "REFUND_CONFIRMATION") {
     const isPending = data.refundStatus === "PENDING";
     return {
-      subject: `Refund ${isPending ? "Initiated" : "Processed"} for Order #${data.orderNumber} — Purl & Petal`,
+      subject: `Refund ${isPending ? "Initiated" : "Processed"} for Order #${data.orderNumber} — Nani Ki Dukaan`,
       html: `
         <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #E7E5E0; border-radius: 8px; overflow: hidden; font-family: -apple-system, sans-serif;">
           ${header}
           <div style="padding: 32px 28px; color: #252421;">
-            <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: normal; margin-top: 0; color: #8B1E36;">Refund ${isPending ? "Initiated" : "Processed"}</h2>
+            <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: normal; margin-top: 0; color: #852F27;">Refund ${isPending ? "Initiated" : "Processed"}</h2>
             <p style="font-size: 13px; line-height: 1.6; color: #6E6B65;">
               A refund of <strong>${formatINR(data.refundAmountPaise || data.totalPaise)}</strong> for Order <strong>#${escapeHtml(data.orderNumber)}</strong> has status <strong>${escapeHtml(data.refundStatus || "PROCESSED")}</strong>.
             </p>
@@ -272,12 +272,12 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
 
   if (template === "CANCELLATION") {
     return {
-      subject: `Order Cancelled #${data.orderNumber} — Purl & Petal`,
+      subject: `Order Cancelled #${data.orderNumber} — Nani Ki Dukaan`,
       html: `
         <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #E7E5E0; border-radius: 8px; overflow: hidden; font-family: -apple-system, sans-serif;">
           ${header}
           <div style="padding: 32px 28px; color: #252421;">
-            <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: normal; margin-top: 0; color: #8B1E36;">Order Cancelled</h2>
+            <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: normal; margin-top: 0; color: #852F27;">Order Cancelled</h2>
             <p style="font-size: 13px; line-height: 1.6; color: #6E6B65;">
               Dear ${escapeHtml(data.recipientName || "Patron")},<br/>
               Order <strong>#${escapeHtml(data.orderNumber)}</strong> has been cancelled.
@@ -294,7 +294,7 @@ function renderEmailTemplate(template: EmailTemplateType, data: EmailData): { su
   }
 
   return {
-    subject: `Order Delivered #${data.orderNumber} — Purl & Petal`,
+    subject: `Order Delivered #${data.orderNumber} — Nani Ki Dukaan`,
     html: `
       <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #E7E5E0; border-radius: 8px; overflow: hidden; font-family: -apple-system, sans-serif;">
         ${header}
@@ -316,7 +316,7 @@ async function deliverViaConfiguredTransport(params: {
   subject: string;
   html: string;
 }): Promise<{ provider: string; messageId: string }> {
-  const from = process.env.EMAIL_FROM?.trim() || "Purl & Petal <onboarding@resend.dev>";
+  const from = process.env.EMAIL_FROM?.trim() || "Nani Ki Dukaan <onboarding@resend.dev>";
 
   const resendKey = process.env.RESEND_API_KEY?.trim();
   if (resendKey) {

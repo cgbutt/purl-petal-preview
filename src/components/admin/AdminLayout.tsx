@@ -77,7 +77,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <div className="space-y-6">
             <div>
               <Link href="/admin" className="font-serif text-2xl text-[#8B1E36] tracking-tight block">
-                Purl &amp; Petal
+                Nani Ki Dukaan
               </Link>
               <span className="text-[10px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium block mt-0.5">
                 Admin Console

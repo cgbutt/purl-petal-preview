@@ -1,5 +1,5 @@
 /**
- * Single authoritative domestic shipping policy for Purl & Petal.
+ * Single authoritative domestic shipping policy for Nani Ki Dukaan.
  * Orders with bag subtotal >= ₹999 (99900 paise), or with an active free-shipping coupon,
  * receive complimentary shipping (₹0). Orders below ₹999 carry a flat ₹79 (7900 paise) fee.
  */

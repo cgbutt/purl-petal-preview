@@ -14,7 +14,7 @@ export default function ReturnsPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif text-lg text-charcoal font-medium">1. Artisanal Handmade Nature</h2>
             <p>
-              Because each purl &amp; petal creation is crafted by human hands with cotton yarn, minute natural variations in stitch tension and petal shape are celebratory hallmarks of handmade artistry, not defects.
+              Because each Nani Ki Dukaan creation is crafted by human hands with cotton yarn, minute natural variations in stitch tension and petal shape are celebratory hallmarks of handmade artistry, not defects.
             </p>
           </section>
 

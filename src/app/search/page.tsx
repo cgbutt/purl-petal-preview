@@ -30,7 +30,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   ]);
 
   return (
-    <div className="min-h-screen bg-cream py-12">
+    <div className="min-h-screen bg-cream pt-[96px] sm:pt-[120px] pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
         <span className="text-[11px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium">
           Search the Atelier

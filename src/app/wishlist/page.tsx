@@ -36,7 +36,7 @@ export default function WishlistPage() {
   const wishlistedProducts = products.filter((p) => items.includes(p.id));
 
   return (
-    <div className="min-h-screen bg-cream py-12">
+    <div className="min-h-screen bg-cream pt-[96px] sm:pt-[120px] pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between pb-8 border-b border-brand-border">
           <div>

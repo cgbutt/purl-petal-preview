@@ -1,14 +1,11 @@
-
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, ShoppingBag, Menu, X, Heart } from "lucide-react";
+import { Search, ShoppingBag, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useCartStore } from "@/lib/cart-store";
 import { useSearchStore } from "@/lib/search-store";
-import { useWishlistStore } from "@/lib/wishlist-store";
-import { PineSprigLeft, PineSprigRight } from "./EmbroiderySprigs";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -18,182 +15,149 @@ export function Navbar() {
   const openCart = useCartStore((s) => s.openCart);
   const itemCount = useCartStore((s) => s.getItemCount());
   const openSearch = useSearchStore((s) => s.openSearch);
-  const wishlistCount = useWishlistStore((s) => s.items.length);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   const navLinks = [
-    { href: "/shop", label: "Shop All" },
-    { href: "/shop?filter=new", label: "New Arrivals" },
+    { href: "/shop?category=bouquets", label: "Bouquets" },
+    { href: "/shop?category=plushies", label: "Dolls & plushies" },
+    { href: "/about", label: "Our story" },
+    { href: "/track", label: "Track order" },
   ];
 
   return (
     <>
-      {/* Dark announcement strip at the top */}
-      <div className="bg-charcoal text-cream text-[10.5px] sm:text-[11px] uppercase tracking-[0.2em] py-2 text-center font-sans font-medium px-4">
-        <span>COMPLIMENTARY DOMESTIC DISPATCH ON ORDERS OF ₹999 OR MORE &bull; HANDCRAFTED IN INDIA</span>
-      </div>
+      <header className="nav store-nav fixed top-0 inset-x-0 z-40 h-[64px] sm:h-[72px] select-none">
+        <div className="wrap h-full flex items-center justify-between gap-4">
+          <a href="#main-content" className="skip-link">
+            Skip to content
+          </a>
 
-      {/* Floating White Pill with outside crescent embroidery sprigs */}
-      <div className="sticky top-2 sm:top-3 z-40 w-full px-7 xs:px-8 sm:px-10 md:px-12 max-w-7xl mx-auto flex items-center justify-center select-none">
-        <div className="relative w-full max-w-5xl flex items-center justify-center">
-
-          {/* Left Crescent Sprig `(`: Sits outside the pill's rounded end with 8-12px clear space */}
-          <div
-            className="absolute right-full mr-2 sm:mr-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center select-none pointer-events-none"
-            aria-hidden="true"
-          >
-            <PineSprigLeft className="w-3.5 h-7 xs:w-4 xs:h-9 sm:w-5 sm:h-11 md:w-6 md:h-12 object-contain" />
+          {/* Left: Brand Wordmark with subtle embroidery sprig */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/"
+              className="font-serif text-[20px] sm:text-[22px] leading-none tracking-tight text-[#281C17] hover:text-[#752A23] transition-colors font-normal whitespace-nowrap inline-flex items-center min-h-[44px]"
+              aria-label="Nani Ki Dukaan homepage"
+            >
+              <img className="nani-nav-logo" src="/assets/nani-ki-dukaan.webp" alt="Nani Ki Dukaan" />
+            </Link>
           </div>
 
-          {/* Floating White Pill Container with Fine Warm-Gray Border & Soft Shadow */}
-          <header className="store-nav w-full relative">
-            {/* EXACTLY CENTERED WORDMARK (Desktop lg+) */}
-            <div className="hidden lg:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-auto z-20">
-              <Link
-                href="/"
-                className="font-serif text-2xl lg:text-[1.85rem] tracking-tight text-[#8B1E36] hover:text-[#631224] transition-colors font-normal whitespace-nowrap block"
-                aria-label="Purl & Petal homepage"
-              >
-                Purl &amp; Petal
-              </Link>
-            </div>
-
-            {/* Pill Inner Content */}
-            <div className="w-full h-13 sm:h-14 flex items-center justify-between px-3 sm:px-6 lg:px-8 relative z-10">
-
-              {/* Left Side: Desktop Links (Shop All, New Arrivals) OR Mobile Logo */}
-              <div className="flex items-center min-w-0 flex-1">
-                {/* Mobile Left Logo */}
-                <Link
-                  href="/"
-                  className="lg:hidden font-serif text-[1.15rem] xs:text-[1.28rem] sm:text-2xl tracking-tight text-[#8B1E36] hover:text-[#631224] transition-colors font-normal whitespace-nowrap"
-                  aria-label="Purl & Petal homepage"
-                >
-                  Purl &amp; Petal
-                </Link>
-
-                {/* Desktop Links: Shop All & New Arrivals in Cranberry #8B1E36 */}
-                <nav className="hidden lg:flex items-center space-x-7 text-[12.5px] tracking-[0.12em] uppercase font-sans text-[#8B1E36] font-semibold">
-                  {navLinks.map((link) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className={`transition-colors hover:text-[#631224] ${pathname === link.href ? "text-[#631224] underline underline-offset-4 decoration-1" : "text-[#8B1E36]"
-                        }`}
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
-                </nav>
-              </div>
-
-              {/* Right Side: Search, Wishlist Heart, Bag (and Mobile Menu) */}
-              <div className="flex items-center space-x-1 sm:space-x-4 lg:space-x-6 justify-end shrink-0">
-                {/* Search Button */}
-                <button
-                  type="button"
-                  onClick={openSearch}
-                  className="flex items-center justify-center p-2 text-[#8B1E36] hover:text-[#631224] transition-colors min-w-[36px] min-h-[36px] rounded-full active:scale-95"
-                  aria-label="Search catalogue"
-                >
-                  <Search className="w-4 h-4 stroke-[1.75]" />
-                  <span className="hidden sm:inline ml-1.5 text-[12.5px] tracking-[0.1em] uppercase font-sans font-semibold">
-                    SEARCH
-                  </span>
-                </button>
-
-                {/* Wishlist Heart Icon (Tablet & Desktop) */}
-                <Link
-                  href="/wishlist"
-                  className="hidden sm:flex items-center justify-center p-2 text-[#8B1E36] hover:text-[#631224] transition-colors min-w-[36px] min-h-[36px] rounded-full"
-                  aria-label="View Wishlist"
-                >
-                  <Heart className="w-4 h-4 stroke-[1.75]" />
-                  {mounted && wishlistCount > 0 && (
-                    <span className="ml-1 text-[11px] font-sans font-semibold text-[#8B1E36]">
-                      ({wishlistCount})
-                    </span>
-                  )}
-                </Link>
-
-                {/* Bag Button */}
-                <button
-                  type="button"
-                  onClick={openCart}
-                  className="flex items-center justify-center p-2 text-[#8B1E36] hover:text-[#631224] transition-colors min-w-[36px] min-h-[36px] rounded-full active:scale-95"
-                  aria-label={`Shopping bag with ${mounted ? itemCount : 0} items`}
-                >
-                  <ShoppingBag className="w-4 h-4 stroke-[1.75]" />
-                  <span className="hidden sm:inline ml-1.5 text-[12.5px] tracking-[0.1em] uppercase font-sans font-semibold">
-                    BAG ({mounted ? itemCount : 0})
-                  </span>
-                  <span className="sm:hidden text-xs font-sans font-semibold text-[#8B1E36] ml-1">
-                    ({mounted ? itemCount : 0})
-                  </span>
-                </button>
-
-                {/* Mobile Hamburger Menu (Right Group, lg:hidden) */}
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(true)}
-                  className="lg:hidden flex items-center justify-center p-2 text-[#8B1E36] hover:text-[#631224] transition-colors min-w-[36px] min-h-[36px] rounded-full active:scale-95"
-                  aria-label="Open navigation menu"
-                >
-                  <Menu className="w-5 h-5 stroke-[1.75]" />
-                </button>
-              </div>
-
-            </div>
-          </header>
-
-          {/* Right Crescent Sprig `)`: Sits outside the pill's rounded end with 8-12px clear space */}
-          <div
-            className="absolute left-full ml-2 sm:ml-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center select-none pointer-events-none"
-            aria-hidden="true"
+          {/* Center: Desktop Navigation Links (15px uniform) */}
+          <nav
+            aria-label="Primary"
+            className="hidden lg:flex items-center gap-7 text-[15px] font-sans font-medium"
           >
-            <PineSprigRight className="w-3.5 h-7 xs:w-4 xs:h-9 sm:w-5 sm:h-11 md:w-6 md:h-12 object-contain" />
-          </div>
+            {navLinks.map((link) => {
+              const isCurrent = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isCurrent ? "page" : undefined}
+                  className={`inline-flex items-center min-h-[44px] whitespace-nowrap transition-colors ${isCurrent
+                      ? "text-[#752A23] border-b-2 border-[#281C17]"
+                      : "text-[#281C17] hover:text-[#752A23]"
+                    }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
 
+          {/* Right: Search, Bag, Primary Action & Mobile Menu */}
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={openSearch}
+              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2 text-[15px] font-sans font-medium text-[#281C17] hover:text-[#752A23] rounded-none transition-colors"
+              aria-label="Search catalogue"
+            >
+              <Search className="w-4 h-4 stroke-[1.75]" aria-hidden="true" />
+              <span className="hidden xl:inline ml-1.5">Search</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openCart}
+              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-2 text-[15px] font-sans font-medium text-[#281C17] hover:text-[#752A23] rounded-none transition-colors"
+              aria-label={`Shopping bag with ${mounted ? itemCount : 0} items`}
+            >
+              <ShoppingBag className="w-4 h-4 stroke-[1.75]" aria-hidden="true" />
+              <span className="ml-1 text-[14px] sm:text-[15px] font-medium">
+                ({mounted ? itemCount : 0})
+              </span>
+            </button>
+
+            <Link
+              href="/shop"
+              className="hidden sm:inline-flex items-center justify-center h-[44px] px-6 rounded-none bg-brand-red hover:bg-brand-red-hover !text-cream text-[15px] font-sans font-medium whitespace-nowrap transition-colors"
+            >
+              Shop all
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-[#281C17] hover:text-[#752A23] rounded-none border border-brand-border transition-colors"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5 stroke-[1.75]" aria-hidden="true" />
+              ) : (
+                <Menu className="w-5 h-5 stroke-[1.75]" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-charcoal/40 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-charcoal/40"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-4/5 max-w-sm bg-cream h-full p-6 shadow-2xl flex flex-col justify-between">
+          <div className="relative w-full max-w-sm bg-cream h-full p-6 shadow-2xl flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between pb-6 border-b border-brand-border">
+              <div className="flex items-center justify-between pb-4 border-b border-brand-border">
                 <Link
                   href="/"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="font-serif text-xl text-[#8B1E36] font-medium"
+                  className="font-serif text-xl text-[#281C17] font-medium inline-flex items-center min-h-[44px]"
                 >
-                  Purl &amp; Petal
+                  <img className="nani-nav-logo" src="/assets/nani-ki-dukaan.webp" alt="Nani Ki Dukaan" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-1 text-[#8B1E36] hover:text-[#631224]"
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-[#281C17] hover:text-[#752A23]"
                   aria-label="Close menu"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="py-8 flex flex-col space-y-6 text-sm tracking-[0.1em] uppercase font-sans">
+              <div className="py-6 flex flex-col gap-2 text-[16px] font-sans">
+                <Link
+                  href="/shop"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="min-h-[48px] inline-flex items-center justify-center rounded-none bg-brand-red text-cream font-medium mb-3"
+                >
+                  Shop all
+                </Link>
                 {navLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="text-[#8B1E36] hover:text-[#631224] transition-colors font-medium"
+                    className="min-h-[56px] inline-flex items-center text-[#281C17] hover:text-[#752A23] border-b border-brand-border-subtle font-medium"
                   >
                     {link.label}
                   </Link>
@@ -201,35 +165,22 @@ export function Navbar() {
                 <Link
                   href="/wishlist"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-[#8B1E36] hover:text-[#631224] transition-colors flex items-center justify-between font-medium"
+                  className="min-h-[56px] inline-flex items-center text-[#281C17] hover:text-[#752A23] border-b border-brand-border-subtle font-medium"
                 >
-                  <span>Wishlist</span>
-                  {mounted && wishlistCount > 0 && (
-                    <span className="text-xs bg-[#8B1E36] text-cream px-2 py-0.5 rounded-full">
-                      {wishlistCount}
-                    </span>
-                  )}
-                </Link>
-                <Link
-                  href="/track"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-[#8B1E36] hover:text-[#631224] transition-colors font-medium"
-                >
-                  Track Order
+                  Wishlist
                 </Link>
                 <Link
                   href="/faq"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-[#8B1E36] hover:text-[#631224] transition-colors font-medium"
+                  className="min-h-[56px] inline-flex items-center text-[#281C17] hover:text-[#752A23] font-medium"
                 >
-                  FAQ &amp; Care
+                  Yarn Care &amp; FAQ
                 </Link>
               </div>
             </div>
 
-            <div className="pt-6 border-t border-brand-border text-xs text-charcoal-muted">
-              <p className="font-serif text-[#8B1E36] text-sm mb-1 font-medium">Mindfully created by hand</p>
-              <p>Pan-India Delivery &bull; Local Preview</p>
+            <div className="pt-4 border-t border-brand-border text-[14px] text-charcoal-muted">
+              <p>Handcrafted in India · Free shipping at ₹999+</p>
             </div>
           </div>
         </div>

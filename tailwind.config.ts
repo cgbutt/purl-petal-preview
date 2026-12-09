@@ -9,22 +9,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        cream: "#FCFBF9",
-        charcoal: "#252421",
-        "charcoal-muted": "#6E6B65",
-        "charcoal-light": "#96928B",
-        "brand-red": "#B51F2A",
-        "brand-red-hover": "#981720",
-        "brand-neutral": "#F0EFED",
-        "brand-border": "#E7E5E0",
-        "brand-border-subtle": "#F2F0EC",
+        cream: "#FAEED8",
+        charcoal: "#281C17",
+        "charcoal-muted": "#594238",
+        "charcoal-light": "#665045",
+        "brand-red": "#852F27",
+        "brand-red-hover": "#67241E",
+        "brand-neutral": "#F2DFC0",
+        "brand-border": "#BFA488",
+        "brand-border-subtle": "#E7D4B8",
       },
       fontFamily: {
         serif: ["var(--font-serif)", "Cormorant Garamond", "Garamond", "Georgia", "serif"],
         sans: ["var(--font-sans)", "Plus Jakarta Sans", "Inter", "system-ui", "sans-serif"],
       },
       borderRadius: {
-        editorial: "16px",
+        editorial: "2px",
       },
       boxShadow: {
         subtle: "0 2px 10px rgba(37, 36, 33, 0.04)",

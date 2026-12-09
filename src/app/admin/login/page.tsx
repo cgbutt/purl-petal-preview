@@ -42,7 +42,7 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <Link href="/" className="font-serif text-3xl text-[#8B1E36] font-normal">
-            Purl &amp; Petal
+            Nani Ki Dukaan
           </Link>
           <span className="block text-[11px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium">
             Atelier Management Console

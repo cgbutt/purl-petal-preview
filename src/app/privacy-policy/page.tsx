@@ -21,7 +21,7 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif text-lg text-charcoal font-medium">2. Payment Security &amp; Credentials</h2>
             <p>
-              purl &amp; petal never stores sensitive financial instruments, real card numbers, or UPI PINs. In this local ₹0 infrastructure mode, all transactions are dummy simulations.
+              Nani Ki Dukaan never stores sensitive financial instruments, real card numbers, or UPI PINs. In this local ₹0 infrastructure mode, all transactions are dummy simulations.
             </p>
           </section>
 

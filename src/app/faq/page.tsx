@@ -27,7 +27,7 @@ export default function FAQPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-cream py-16 sm:py-24">
+    <div className="min-h-screen bg-cream pt-[96px] sm:pt-[120px] pb-20">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-12">
         <div className="text-center space-y-3">
           <span className="text-[11px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium">

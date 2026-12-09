@@ -14,7 +14,7 @@ export default function ShippingPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif text-lg text-charcoal font-medium">1. Pan-India Delivery Coverage</h2>
             <p>
-              purl &amp; petal provides door-to-door delivery across all serviceable Indian PIN codes via trusted surface and express logistics partners.
+              Nani Ki Dukaan provides door-to-door delivery across all serviceable Indian PIN codes via trusted surface and express logistics partners.
             </p>
           </section>
 

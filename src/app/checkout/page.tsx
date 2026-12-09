@@ -317,7 +317,7 @@ export default function CheckoutPage() {
         key: orderData.razorpayKeyId,
         amount: orderData.amountPaise,
         currency: orderData.currency || "INR",
-        name: "Purl & Petal",
+        name: "Nani Ki Dukaan",
         description: `Order #${orderData.orderNumber}`,
         order_id: orderData.razorpayOrderId,
         prefill: {

@@ -30,16 +30,13 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   ]);
 
   return (
-    <div className="min-h-screen bg-cream py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
-        <span className="text-[11px] uppercase tracking-[0.2em] font-sans text-brand-red font-medium">
-          The Full Atelier
-        </span>
-        <h1 className="font-serif text-3xl sm:text-4xl text-charcoal mt-1">
-          Handmade Crochet Creations
+    <div className="min-h-screen bg-cream pt-[96px] sm:pt-[120px] pb-16">
+      <div className="wrap mb-8 nani-shop-heading">
+        <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-charcoal mt-1">
+          Shop the dukaan
         </h1>
-        <p className="text-xs sm:text-sm text-charcoal-muted font-sans font-light max-w-xl mt-2 leading-relaxed">
-          Explore botanical floral arrangements, adorable amigurumi companions, bag charms, and holiday keepsakes lovingly made with combed cotton yarn.
+        <p className="text-[16px] text-charcoal-muted font-sans max-w-2xl mt-2 leading-relaxed">
+          Crochet bouquets, dolls, charms and little things for home.
         </p>
       </div>
 
